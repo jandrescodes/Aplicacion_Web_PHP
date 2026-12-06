@@ -41,7 +41,7 @@ $csrfToken = \Core\Security::getCsrfToken();
       <div class="card shadow-sm">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
           <h5 class="mb-0 fw-bold text-primary">
-            <i class="fas fa-id-card me-2"></i>Datos de cuenta
+            <i class="fas fa-id-card me-2" aria-hidden="true"></i>Datos de cuenta
           </h5>
         </div>
         <div class="card-body p-4">
@@ -50,7 +50,7 @@ $csrfToken = \Core\Security::getCsrfToken();
               <label for="usuario" class="form-label fw-bold">Nombre de usuario</label>
               <div class="input-group shadow-sm">
                 <span class="input-group-text bg-light text-primary">
-                  <i class="fas fa-user"></i>
+                  <i class="fas fa-user" aria-hidden="true"></i>
                 </span>
                 <input type="text" class="form-control" id="usuario" name="usuario"
                   value="<?= $usuario; ?>" required maxlength="100">
@@ -60,7 +60,7 @@ $csrfToken = \Core\Security::getCsrfToken();
               <label for="correo" class="form-label fw-bold">Correo electrónico</label>
               <div class="input-group shadow-sm">
                 <span class="input-group-text bg-light text-primary">
-                  <i class="fas fa-envelope"></i>
+                  <i class="fas fa-envelope" aria-hidden="true"></i>
                 </span>
                 <input type="email" class="form-control" id="correo" name="correo"
                   value="<?= $correo; ?>" required maxlength="150">
@@ -70,7 +70,7 @@ $csrfToken = \Core\Security::getCsrfToken();
         </div>
         <div class="card-footer bg-white py-3">
           <button type="submit" class="btn btn-primary shadow-sm">
-            <i class="fas fa-save me-1"></i>Guardar datos
+            <i class="fas fa-save me-1" aria-hidden="true"></i>Guardar datos
           </button>
         </div>
       </div>
@@ -83,7 +83,7 @@ $csrfToken = \Core\Security::getCsrfToken();
       <div class="card shadow-sm mb-4">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
           <h5 class="mb-0 fw-bold text-primary">
-            <i class="fas fa-key me-2"></i>Cambiar contraseña
+            <i class="fas fa-key me-2" aria-hidden="true"></i>Cambiar contraseña
           </h5>
         </div>
         <div class="card-body p-4">
@@ -92,7 +92,7 @@ $csrfToken = \Core\Security::getCsrfToken();
               <label for="currentPassword" class="form-label fw-bold">Contraseña actual</label>
               <div class="input-group shadow-sm">
                 <span class="input-group-text bg-light text-primary">
-                  <i class="fas fa-lock"></i>
+                  <i class="fas fa-lock" aria-hidden="true"></i>
                 </span>
                 <input type="password" class="form-control" id="currentPassword"
                   name="currentPassword" autocomplete="current-password" required>
@@ -102,7 +102,7 @@ $csrfToken = \Core\Security::getCsrfToken();
               <label for="newPassword" class="form-label fw-bold">Nueva contraseña</label>
               <div class="input-group shadow-sm">
                 <span class="input-group-text bg-light text-primary">
-                  <i class="fas fa-lock-open"></i>
+                  <i class="fas fa-lock-open" aria-hidden="true"></i>
                 </span>
                 <input type="password" class="form-control" id="newPassword"
                   name="newPassword" autocomplete="new-password" minlength="8" required>
@@ -113,7 +113,7 @@ $csrfToken = \Core\Security::getCsrfToken();
               <label for="confirmNewPassword" class="form-label fw-bold">Confirmar contraseña</label>
               <div class="input-group shadow-sm">
                 <span class="input-group-text bg-light text-primary">
-                  <i class="fas fa-lock-open"></i>
+                  <i class="fas fa-lock-open" aria-hidden="true"></i>
                 </span>
                 <input type="password" class="form-control" id="confirmNewPassword"
                   name="confirmNewPassword" autocomplete="new-password" minlength="8" required>
@@ -123,7 +123,7 @@ $csrfToken = \Core\Security::getCsrfToken();
         </div>
         <div class="card-footer bg-white py-3">
           <button type="submit" class="btn btn-warning shadow-sm">
-            <i class="fas fa-key me-1"></i>Cambiar contraseña
+            <i class="fas fa-key me-1" aria-hidden="true"></i>Cambiar contraseña
           </button>
         </div>
       </div>

@@ -38,7 +38,7 @@
 
 <!-- Scripts Personalizados -->
 <script src="<?= $public_base; ?>js/notifications.js" defer></script>
-<script src="<?= $public_base; ?>js/main.js" defer></script>
+<script src="<?= $public_base; ?>js/main.js?v=<?= filemtime(__DIR__ . '/../../../public/js/main.js'); ?>" defer></script>
 
 </body>
 

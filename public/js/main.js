@@ -2,6 +2,55 @@
  * Sistema de Gestión Empresarial - Scripts Principales
  */
 
+function confirmRecordDeletion({ endpoint, id, entityLabel, title, trigger }) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+    Swal.fire({
+        title: title,
+        text: '¡Una vez borrado no se puede recuperar!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Sí, elimínelo',
+        cancelButtonText: 'Cancelar',
+        reverseButtons: true,
+        didClose: trigger ? () => trigger.focus() : undefined
+    }).then((result) => {
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        Swal.fire({
+            title: 'Procesando...',
+            text: 'Por favor espere',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        $.ajax({
+            url: endpoint,
+            type: 'POST',
+            data: { txtID: id },
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-Token': csrfToken
+            },
+            success: function (response) {
+                if (response.success) {
+                    showToast('success', response.message);
+                    setTimeout(() => location.reload(), 5500);
+                } else {
+                    showToast('error', response.message);
+                }
+            },
+            error: function () {
+                showToast('error', 'No se pudo eliminar ' + entityLabel + '. Intente nuevamente.');
+            }
+        });
+    });
+}
+
 $(document).ready(function () {
     // --- ANIMACIONES ORIGINALES DEL LOGIN ---
     if ($(".login-form").length > 0 || $("#tarjeta").length > 0) {
@@ -141,17 +190,17 @@ $(document).ready(function () {
             buttons: [
                 {
                     extend: 'collection',
-                    text: '<i class="fas fa-file-export me-1"></i> Reportes',
+                    text: '<i class="fas fa-file-export me-1" aria-hidden="true"></i> Reportes',
                     orientation: 'landscape',
                     buttons: [
                         {
-                            text: '<i class="fas fa-copy me-1"></i> Copiar',
+                            text: '<i class="fas fa-copy me-1" aria-hidden="true"></i> Copiar',
                             extend: 'copy',
                             exportOptions: { columns: cfg.exportColumns }
                         },
                         {
                             extend: 'pdf',
-                            text: '<i class="fas fa-file-pdf me-1"></i> PDF',
+                            text: '<i class="fas fa-file-pdf me-1" aria-hidden="true"></i> PDF',
                             title: cfg.title,
                             filename: cfg.filename,
                             pageSize: 'LEGAL',
@@ -187,7 +236,7 @@ $(document).ready(function () {
                         },
                         {
                             extend: 'excel',
-                            text: '<i class="fas fa-file-excel me-1"></i> Excel',
+                            text: '<i class="fas fa-file-excel me-1" aria-hidden="true"></i> Excel',
                             title: cfg.title,
                             filename: cfg.filename,
                             messageTop: cfg.subtitle,
@@ -196,13 +245,13 @@ $(document).ready(function () {
                         },
                         {
                             extend: 'csv',
-                            text: '<i class="fas fa-file-csv me-1"></i> CSV',
+                            text: '<i class="fas fa-file-csv me-1" aria-hidden="true"></i> CSV',
                             filename: cfg.filename,
                             exportOptions: { columns: cfg.exportColumns }
                         },
                         {
                             extend: 'print',
-                            text: '<i class="fas fa-print me-1"></i> Imprimir',
+                            text: '<i class="fas fa-print me-1" aria-hidden="true"></i> Imprimir',
                             title: cfg.title,
                             messageTop: 'Reporte generado el ' + new Date().toLocaleDateString('es-BO'),
                             exportOptions: { columns: cfg.exportColumns },
@@ -214,7 +263,7 @@ $(document).ready(function () {
                 },
                 {
                     extend: 'colvis',
-                    text: '<i class="fas fa-columns me-1"></i> Columnas'
+                    text: '<i class="fas fa-columns me-1" aria-hidden="true"></i> Columnas'
                 }
             ],
             language: {
@@ -259,10 +308,18 @@ $(document).ready(function () {
     });
 
     // --- TOOLTIPS DE BOOTSTRAP ---
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
+    function initializeTooltips(container) {
+        $(container).find('[data-bs-toggle="tooltip"]').each(function () {
+            if (!$(this).data('bs.tooltip')) {
+                $(this).tooltip();
+            }
+        });
+    }
+
+    $(document).on('draw.dt', '#tabla_id', function () {
+        initializeTooltips(this);
     });
+    initializeTooltips(document);
 });
 
 /**

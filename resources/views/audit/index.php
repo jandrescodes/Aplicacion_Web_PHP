@@ -9,7 +9,7 @@
             <table class="table table-hover table-bordered" id="tabla_id" data-module="audit">
                 <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                        <th scope="col" class="text-center" style="width: 80px;">#</th>
+                        <th scope="col" class="text-center col-width-index">#</th>
                         <th scope="col">Usuario (ID)</th>
                         <th scope="col">Acción</th>
                         <th scope="col">Entidad</th>

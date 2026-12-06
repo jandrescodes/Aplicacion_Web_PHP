@@ -2,11 +2,11 @@
     <div class="card shadow-sm">
         <div class="card-header bg-white py-3 d-flex flex-column flex-sm-row justify-content-between align-items-center border-bottom gap-3">
             <h5 class="card-title mb-0">
-                <i class="fas fa-list-ul me-2 text-primary"></i>Lista de Registros
+                <i class="fas fa-list-ul me-2 text-primary" aria-hidden="true"></i>Lista de Registros
             </h5>
             <div class="card-tools">
                 <a class="btn btn-primary btn-sm shadow-sm" href="empleados-crear" role="button">
-                    <i class="fas fa-user-plus me-1"></i> Agregar Registro
+                    <i class="fas fa-user-plus me-1" aria-hidden="true"></i> Agregar Registro
                 </a>
             </div>
         </div>
@@ -53,7 +53,7 @@
                                         $cvPath = 'storage/uploads/' . $cvPath;
                                     } ?>
                                     <a href="<?= htmlspecialchars($cvPath, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" class="btn btn-outline-info btn-sm" title="Ver CV" aria-label="Ver CV de <?= htmlspecialchars($nombreCompleto, ENT_QUOTES, 'UTF-8'); ?>">
-                                        <i class="fas fa-file-pdf me-1"></i> Ver CV
+                                        <i class="fas fa-file-pdf me-1" aria-hidden="true"></i> Ver CV
                                     </a>
                                 <?php else : ?>
                                     <span class="badge bg-light text-dark border">Sin CV</span>
@@ -66,7 +66,7 @@
                             </td>
                             <td>
                                 <div class="small text-muted">
-                                    <i class="far fa-calendar-alt me-1"></i> <?= htmlspecialchars($registro["Fecha"], ENT_QUOTES, 'UTF-8'); ?>
+                                    <i class="far fa-calendar-alt me-1" aria-hidden="true"></i> <?= htmlspecialchars($registro["Fecha"], ENT_QUOTES, 'UTF-8'); ?>
                                 </div>
                             </td>
                             <td class="text-center table-actions">
@@ -104,4 +104,4 @@
 </section>
 
 <!-- Script específico para Empleados -->
-<script src="<?= $public_base; ?>js/employees.js" defer></script>
+<script src="<?= $public_base; ?>js/employees.js?v=<?= filemtime(__DIR__ . '/../../../public/js/employees.js'); ?>" defer></script>

@@ -2,11 +2,11 @@
     <div class="card shadow-sm">
         <div class="card-header bg-white py-3 d-flex flex-column flex-sm-row justify-content-between align-items-center border-bottom gap-3">
             <h5 class="card-title mb-0">
-                <i class="fas fa-list-ul me-2 text-primary"></i>Lista de Registros
+                <i class="fas fa-list-ul me-2 text-primary" aria-hidden="true"></i>Lista de Registros
             </h5>
             <div class="card-tools">
                 <a class="btn btn-primary btn-sm shadow-sm" href="puestos-crear" role="button">
-                    <i class="fas fa-plus-circle me-1"></i> Agregar Puesto
+                    <i class="fas fa-plus-circle me-1" aria-hidden="true"></i> Agregar Puesto
                 </a>
             </div>
         </div>
@@ -14,9 +14,9 @@
             <table class="table table-hover table-bordered" id="tabla_id" data-module="positions">
                 <thead class="table-light">
                     <tr>
-                        <th scope="col" class="text-center" style="width: 80px;">#</th>
+                        <th scope="col" class="text-center col-width-index">#</th>
                         <th scope="col">Nombre del Puesto</th>
-                        <th scope="col" class="text-center" style="width: 150px;">Acciones</th>
+                        <th scope="col" class="text-center table-actions-header">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -29,7 +29,7 @@
                             <td>
                                 <div class="d-flex align-items-center">
                                     <div class="avatar-sm me-3 bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
-                                        <i class="fas fa-id-badge text-primary"></i>
+                                        <i class="fas fa-id-badge text-primary" aria-hidden="true"></i>
                                     </div>
                                     <span class="fw-medium"><?= htmlspecialchars((string)$registro['Nombredelpuesto'], ENT_QUOTES, 'UTF-8'); ?></span>
                                 </div>
@@ -61,4 +61,4 @@
 </section>
 
 <!-- Script específico para Puestos -->
-<script src="<?= $public_base; ?>js/positions.js"></script>
+<script src="<?= $public_base; ?>js/positions.js?v=<?= filemtime(__DIR__ . '/../../../public/js/positions.js'); ?>" defer></script>
