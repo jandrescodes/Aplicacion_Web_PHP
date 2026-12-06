@@ -4,6 +4,8 @@ namespace App\Infrastructure;
 
 class EmployeeFileStorage
 {
+    public const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
+
     public function storeUploadedFile($uploadedFile, $baseDirectory, &$errorMessage = null, array $allowedExtensions = [])
     {
         $errorMessage = null;
@@ -19,6 +21,11 @@ class EmployeeFileStorage
 
         if ($uploadError !== UPLOAD_ERR_OK) {
             $errorMessage = $this->uploadErrorToMessage($uploadError);
+            return '';
+        }
+
+        if (isset($uploadedFile['size']) && (int)$uploadedFile['size'] > self::MAX_UPLOAD_SIZE_BYTES) {
+            $errorMessage = 'El archivo no puede superar los 10 MB.';
             return '';
         }
 
@@ -40,15 +47,22 @@ class EmployeeFileStorage
         }
 
         if (!is_writable($targetDirectory)) {
-            @chmod($targetDirectory, 0777);
-            if (!is_writable($targetDirectory)) {
-                $errorMessage = 'El directorio de almacenamiento no tiene permisos de escritura.';
-                return '';
-            }
+            $errorMessage = 'El directorio de almacenamiento no tiene permisos de escritura.';
+            return '';
         }
 
         if (!is_uploaded_file($uploadedFile['tmp_name'])) {
             $errorMessage = 'El archivo temporal de subida no es válido.';
+            return '';
+        }
+
+        $actualSize = filesize($uploadedFile['tmp_name']);
+        if ($actualSize === false) {
+            $errorMessage = 'No se pudo determinar el tamaño del archivo.';
+            return '';
+        }
+        if ($actualSize > self::MAX_UPLOAD_SIZE_BYTES) {
+            $errorMessage = 'El archivo no puede superar los 10 MB.';
             return '';
         }
 

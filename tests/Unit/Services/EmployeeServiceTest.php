@@ -92,7 +92,7 @@ class EmployeeServiceTest extends TestCase
             '/tmp'
         );
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_failure_when_primer_apellido_missing(): void
@@ -105,7 +105,7 @@ class EmployeeServiceTest extends TestCase
             '/tmp'
         );
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_failure_when_idpuesto_invalid(): void
@@ -118,7 +118,7 @@ class EmployeeServiceTest extends TestCase
             '/tmp'
         );
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_failure_when_date_invalid(): void
@@ -131,7 +131,7 @@ class EmployeeServiceTest extends TestCase
             '/tmp'
         );
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     // --- createEmployee: file upload errors ---
@@ -149,8 +149,8 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->createEmployee($this->validData(), ['foto' => ['error' => UPLOAD_ERR_OK]], '/tmp');
 
-        $this->assertFalse($result['success']);
-        $this->assertStringContainsString('Foto:', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertStringContainsString('Foto:', $result->message);
     }
 
     public function test_create_cleans_uploaded_photo_when_cv_upload_fails(): void
@@ -172,7 +172,89 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->createEmployee($this->validData(), [], '/tmp');
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
+    }
+
+    // --- createEmployee: limpieza de archivos cuando el alta falla ---
+
+    // El CV sí llegó a disco aunque la foto fuera rechazada: hay que retirarlo.
+    public function test_create_cleans_moved_cv_when_photo_upload_is_rejected(): void
+    {
+        $call = 0;
+        $this->storage->method('storeUploadedFile')
+            ->willReturnCallback(function ($file, $dir, &$error, $exts) use (&$call) {
+                $call++;
+                if ($call === 1) {
+                    $error = 'El tipo de archivo no está permitido.';
+                    return '';
+                }
+                return 'storage/uploads/cv.pdf';
+            });
+
+        $this->storage->expects($this->once())
+            ->method('deleteFileIfExists')
+            ->with('/tmp', 'storage/uploads/cv.pdf');
+
+        $result = $this->service->createEmployee($this->validData(), [], '/tmp');
+
+        $this->assertFalse($result->success);
+        $this->assertStringContainsString('Foto:', $result->message);
+    }
+
+    // Un fallo de BD tras subir ambos archivos no debe dejarlos huérfanos en disco.
+    public function test_create_cleans_uploaded_files_when_repository_throws_pdo_exception(): void
+    {
+        $call = 0;
+        $this->storage->method('storeUploadedFile')
+            ->willReturnCallback(function () use (&$call) {
+                $call++;
+                return $call === 1 ? 'storage/uploads/foto.jpg' : 'storage/uploads/cv.pdf';
+            });
+        $this->repo->method('create')->willThrowException(new PDOException('DB error'));
+
+        $deleted = [];
+        $this->storage->expects($this->exactly(2))
+            ->method('deleteFileIfExists')
+            ->willReturnCallback(function ($dir, $file) use (&$deleted) {
+                $deleted[] = [$dir, $file];
+            });
+
+        $result = $this->service->createEmployee($this->validData(), [], '/tmp');
+
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo crear el empleado.', $result->message);
+        $this->assertSame([
+            ['/tmp', 'storage/uploads/foto.jpg'],
+            ['/tmp', 'storage/uploads/cv.pdf'],
+        ], $deleted);
+    }
+
+    // Mismo criterio de limpieza cuando el repositorio responde que no creó nada.
+    public function test_create_cleans_uploaded_files_when_repository_returns_false(): void
+    {
+        $call = 0;
+        $this->storage->method('storeUploadedFile')
+            ->willReturnCallback(function () use (&$call) {
+                $call++;
+                return $call === 1 ? 'storage/uploads/foto.jpg' : 'storage/uploads/cv.pdf';
+            });
+        $this->repo->method('create')->willReturn(false);
+
+        $deleted = [];
+        $this->storage->expects($this->exactly(2))
+            ->method('deleteFileIfExists')
+            ->willReturnCallback(function ($dir, $file) use (&$deleted) {
+                $deleted[] = [$dir, $file];
+            });
+
+        $result = $this->service->createEmployee($this->validData(), [], '/tmp');
+
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo crear el empleado.', $result->message);
+        $this->assertSame([
+            ['/tmp', 'storage/uploads/foto.jpg'],
+            ['/tmp', 'storage/uploads/cv.pdf'],
+        ], $deleted);
     }
 
     // --- createEmployee: defaults ---
@@ -190,7 +272,7 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->createEmployee($this->validData(), [], '/tmp');
 
-        $this->assertTrue($result['success']);
+        $this->assertTrue($result->success);
     }
 
     // --- createEmployee: repository failures ---
@@ -202,8 +284,8 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->createEmployee($this->validData(), [], '/tmp');
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se pudo crear el empleado.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo crear el empleado.', $result->message);
     }
 
     public function test_create_returns_failure_when_repository_returns_false(): void
@@ -213,7 +295,7 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->createEmployee($this->validData(), [], '/tmp');
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_success_when_repository_succeeds(): void
@@ -223,8 +305,8 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->createEmployee($this->validData(), [], '/tmp');
 
-        $this->assertTrue($result['success']);
-        $this->assertSame('Empleado creado exitosamente.', $result['message']);
+        $this->assertTrue($result->success);
+        $this->assertSame('Empleado creado exitosamente.', $result->message);
     }
 
     public function test_create_trims_string_fields_before_persisting(): void
@@ -253,7 +335,7 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->updateEmployee(0, $this->validData(), [], '/tmp');
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_update_returns_failure_when_employee_not_found(): void
@@ -262,8 +344,8 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->updateEmployee(99, $this->validData(), [], '/tmp');
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se encontró el empleado a editar.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se encontró el empleado a editar.', $result->message);
     }
 
     public function test_update_keeps_current_files_when_no_new_uploads(): void
@@ -281,7 +363,7 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->updateEmployee(1, $this->validData(), [], '/tmp');
 
-        $this->assertTrue($result['success']);
+        $this->assertTrue($result->success);
     }
 
     public function test_update_replaces_files_and_deletes_old_ones_on_success(): void
@@ -330,9 +412,41 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->updateEmployee(1, $this->validData(), [], '/tmp');
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
         $this->assertNotContains('old_foto.jpg', $deleted);
         $this->assertNotContains('old_cv.pdf', $deleted);
+    }
+
+    public function test_update_deletes_successful_upload_when_another_upload_fails(): void
+    {
+        $this->repo->method('findById')->willReturn($this->makeEmployee());
+        $this->repo->expects($this->never())->method('update');
+
+        $calls = 0;
+        $this->storage->method('storeUploadedFile')
+            ->willReturnCallback(function ($file, $directory, &$errorMessage) use (&$calls) {
+                $calls++;
+                if ($calls === 1) {
+                    $errorMessage = null;
+                    return 'storage/uploads/new-photo.jpg';
+                }
+
+                $errorMessage = 'Invalid file';
+                return '';
+            });
+
+        $this->storage->expects($this->once())
+            ->method('deleteFileIfExists')
+            ->with('/uploads', 'storage/uploads/new-photo.jpg');
+
+        $result = $this->service->updateEmployee(
+            1,
+            $this->validData(),
+            ['foto' => ['name' => 'photo.jpg'], 'CV' => ['name' => 'cv.pdf']],
+            '/uploads'
+        );
+
+        $this->assertFalse($result->success);
     }
 
     public function test_update_returns_failure_when_repository_throws_PDOException(): void
@@ -344,8 +458,8 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->updateEmployee(1, $this->validData(), [], '/tmp');
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se pudo actualizar el empleado.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo actualizar el empleado.', $result->message);
     }
 
     public function test_update_returns_success(): void
@@ -357,8 +471,8 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->updateEmployee(1, $this->validData(), [], '/tmp');
 
-        $this->assertTrue($result['success']);
-        $this->assertSame('Empleado actualizado exitosamente.', $result['message']);
+        $this->assertTrue($result->success);
+        $this->assertSame('Empleado actualizado exitosamente.', $result->message);
     }
 
     // --- deleteEmployee ---
@@ -369,15 +483,21 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->deleteEmployee(0, '/tmp');
 
-        $this->assertFalse($result);
+        $this->assertFalse($result->success);
     }
 
-    public function test_delete_removes_files_then_calls_repository(): void
+    public function test_delete_removes_files_only_after_repository_deletes_row(): void
     {
         $this->repo->method('findFilesById')->with(5)->willReturn(['Foto' => 'foto.jpg', 'CV' => 'cv.pdf']);
-        $this->repo->method('deleteById')->with(5)->willReturn(true);
 
         $deletedFiles = [];
+        $this->repo->expects($this->once())
+            ->method('deleteById')
+            ->with(5)
+            ->willReturnCallback(function () use (&$deletedFiles) {
+                $this->assertSame([], $deletedFiles);
+                return true;
+            });
         $this->storage->method('deleteFileIfExists')
             ->willReturnCallback(function ($dir, $file) use (&$deletedFiles) {
                 $deletedFiles[] = $file;
@@ -385,9 +505,18 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->deleteEmployee(5, '/tmp');
 
-        $this->assertTrue($result);
+        $this->assertTrue($result->success);
         $this->assertContains('foto.jpg', $deletedFiles);
         $this->assertContains('cv.pdf', $deletedFiles);
+    }
+
+    public function test_delete_keeps_files_when_repository_delete_fails(): void
+    {
+        $this->repo->method('findFilesById')->with(5)->willReturn(['Foto' => 'foto.jpg', 'CV' => 'cv.pdf']);
+        $this->repo->expects($this->once())->method('deleteById')->with(5)->willReturn(false);
+        $this->storage->expects($this->never())->method('deleteFileIfExists');
+
+        $this->assertFalse($this->service->deleteEmployee(5, '/uploads')->success);
     }
 
     public function test_delete_still_calls_repository_when_files_not_found(): void
@@ -398,6 +527,6 @@ class EmployeeServiceTest extends TestCase
 
         $result = $this->service->deleteEmployee(3, '/tmp');
 
-        $this->assertTrue($result);
+        $this->assertTrue($result->success);
     }
 }

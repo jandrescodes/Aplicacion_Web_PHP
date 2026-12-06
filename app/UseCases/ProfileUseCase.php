@@ -23,37 +23,36 @@ class ProfileUseCase
         return $this->userService->getUser($userId)?->toArray();
     }
 
-    public function updateData(UpdateProfileRequest $req): OperationResult
+    public function updateData(int $userId, UpdateProfileRequest $req): OperationResult
     {
-        $result = $this->userService->updateProfile($req->userId, [
+        $result = $this->userService->updateProfile($userId, [
             'usuario' => $req->usuario,
             'correo'  => $req->correo,
         ]);
 
-        if ($result['success'] && $result['usuarioCambiado']) {
+        $data = $result->data;
+        if ($result->success && is_array($data) && ($data['usuarioCambiado'] ?? false)) {
             Security::startSession();
-            $_SESSION['usuario'] = $result['nuevoUsuario'];
+            $_SESSION['usuario'] = (string)($data['nuevoUsuario'] ?? '');
         }
 
-        $operationResult = new OperationResult((bool)$result['success'], (string)$result['message']);
-        if ($operationResult->success) {
-            $this->dispatcher->dispatch(new ProfileUpdated($req->userId, $req->userId));
+        if ($result->success) {
+            $this->dispatcher->dispatch(new ProfileUpdated($userId, $userId));
         }
-        return $operationResult;
+        return $result;
     }
 
-    public function changePassword(ChangePasswordRequest $req): OperationResult
+    public function changePassword(int $userId, ChangePasswordRequest $req): OperationResult
     {
-        $valid = $this->userService->verifyCurrentPassword($req->userId, $req->currentPassword);
+        $valid = $this->userService->verifyCurrentPassword($userId, $req->currentPassword);
         if (!$valid) {
             return OperationResult::fail('La contraseña actual es incorrecta.');
         }
 
-        $result = $this->userService->changePassword($req->userId, $req->newPassword);
-        $operationResult = new OperationResult((bool)$result['success'], (string)$result['message']);
-        if ($operationResult->success) {
-            $this->dispatcher->dispatch(new PasswordChanged($req->userId, $req->userId));
+        $result = $this->userService->changePassword($userId, $req->newPassword);
+        if ($result->success) {
+            $this->dispatcher->dispatch(new PasswordChanged($userId, $userId));
         }
-        return $operationResult;
+        return $result;
     }
 }

@@ -9,14 +9,13 @@ class UpdatePositionRequestTest extends TestCase
 {
     private function validData(): array
     {
-        return ['txtID' => '4', 'nombredelpuesto' => 'Director'];
+        return ['nombredelpuesto' => 'Director'];
     }
 
     public function test_fromArray_populates_all_fields(): void
     {
         $req = UpdatePositionRequest::fromArray($this->validData());
 
-        $this->assertSame(4, $req->id);
         $this->assertSame('Director', $req->nombre);
     }
 
@@ -27,23 +26,16 @@ class UpdatePositionRequestTest extends TestCase
         $this->assertSame([], $errors);
     }
 
-    public function test_validate_flags_id_zero(): void
+    public function test_fromArray_does_not_expose_route_id_from_payload(): void
     {
-        $errors = UpdatePositionRequest::fromArray(['txtID' => '0', 'nombredelpuesto' => 'X'])->validate();
+        $req = UpdatePositionRequest::fromArray(['txtID' => '99', 'nombredelpuesto' => 'Director']);
 
-        $this->assertArrayHasKey('txtID', $errors);
-    }
-
-    public function test_validate_flags_id_negative(): void
-    {
-        $errors = UpdatePositionRequest::fromArray(['txtID' => '-1', 'nombredelpuesto' => 'X'])->validate();
-
-        $this->assertArrayHasKey('txtID', $errors);
+        $this->assertFalse(property_exists($req, 'id'));
     }
 
     public function test_validate_flags_empty_nombre(): void
     {
-        $errors = UpdatePositionRequest::fromArray(['txtID' => '1', 'nombredelpuesto' => ''])->validate();
+        $errors = UpdatePositionRequest::fromArray(['nombredelpuesto' => ''])->validate();
 
         $this->assertArrayHasKey('nombredelpuesto', $errors);
     }

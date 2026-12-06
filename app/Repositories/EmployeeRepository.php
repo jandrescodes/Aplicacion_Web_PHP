@@ -20,7 +20,9 @@ class EmployeeRepository implements EmployeeRepositoryInterface
     public function listAllWithPosition(): array
     {
         $statement = $this->connection->prepare(
-            "SELECT e.*, p.Nombredelpuesto as puesto
+            "SELECT e.ID, e.Primernombre, e.Segundonombre, e.Primerapellido,
+                    e.Segundoapellido, e.Foto, e.CV, e.Idpuesto, e.Fecha,
+                    p.Nombredelpuesto as puesto
              FROM `tbl-empleados` e
              LEFT JOIN `tbl-puestos` p ON p.ID = e.Idpuesto
              ORDER BY e.ID DESC"
@@ -38,7 +40,7 @@ class EmployeeRepository implements EmployeeRepositoryInterface
         $statement = $this->connection->prepare(
             "SELECT ID, Nombredelpuesto
              FROM `tbl-puestos`
-             ORDER BY Nombredelpuesto ASC"
+             ORDER BY Nombredelpuesto ASC, ID ASC"
         );
         $statement->execute();
         return array_map(
@@ -50,7 +52,9 @@ class EmployeeRepository implements EmployeeRepositoryInterface
     public function findById(int $id): ?Employee
     {
         $statement = $this->connection->prepare(
-            "SELECT * FROM `tbl-empleados` WHERE ID = :ID LIMIT 1"
+            "SELECT ID, Primernombre, Segundonombre, Primerapellido, Segundoapellido,
+                    Foto, CV, Idpuesto, Fecha
+             FROM `tbl-empleados` WHERE ID = :ID LIMIT 1"
         );
         $statement->bindParam(':ID', $id, PDO::PARAM_INT);
         $statement->execute();
@@ -61,7 +65,9 @@ class EmployeeRepository implements EmployeeRepositoryInterface
     public function findByIdWithPosition(int $id): ?Employee
     {
         $statement = $this->connection->prepare(
-            "SELECT e.*, p.Nombredelpuesto as puesto
+            "SELECT e.ID, e.Primernombre, e.Segundonombre, e.Primerapellido,
+                    e.Segundoapellido, e.Foto, e.CV, e.Idpuesto, e.Fecha,
+                    p.Nombredelpuesto as puesto
              FROM `tbl-empleados` e
              LEFT JOIN `tbl-puestos` p ON p.ID = e.Idpuesto
              WHERE e.ID = :ID

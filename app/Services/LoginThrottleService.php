@@ -17,18 +17,24 @@ class LoginThrottleService
         $this->attempts = $attempts;
     }
 
-    public function isLocked(string $username, string $ip): bool
+    // Registra el intento antes de verificar la contraseña y cuenta incluyéndolo. Si se comprobara
+    // primero y se registrara después, N peticiones en paralelo pasarían todas el control antes de
+    // que ninguna dejara su fila. El intento rechazado se borra para que el bloqueo siga venciendo
+    // WINDOW_SECONDS después del último intento permitido y no se prolongue con cada rechazo.
+    public function attempt(string $username, string $ip): bool
     {
         $username = $this->normalize($username);
 
-        return $this->attempts->countByUsername($username, self::WINDOW_SECONDS) >= self::MAX_PER_USERNAME
-            || $this->attempts->countByIp($ip, self::WINDOW_SECONDS) >= self::MAX_PER_IP;
-    }
-
-    public function recordFailure(string $username, string $ip): void
-    {
         $this->attempts->purgeOlderThan(self::WINDOW_SECONDS);
-        $this->attempts->recordFailure($this->normalize($username), $ip);
+        $id = $this->attempts->recordAttempt($username, $ip);
+
+        $exceeded = $this->attempts->countByUsername($username, self::WINDOW_SECONDS) > self::MAX_PER_USERNAME
+            || $this->attempts->countByIp($ip, self::WINDOW_SECONDS) > self::MAX_PER_IP;
+        if ($exceeded) {
+            $this->attempts->deleteById($id);
+        }
+
+        return !$exceeded;
     }
 
     public function reset(string $username): void

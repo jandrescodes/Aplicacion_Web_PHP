@@ -21,7 +21,8 @@ class UserRepository implements UserRepositoryInterface
             "SELECT ID, Nombreusuario, Password, Correo, is_admin
              FROM `tbl-usuarios`
              WHERE Nombreusuario = :Nombreusuario
-              LIMIT 1"
+             ORDER BY ID ASC
+             LIMIT 1"
         );
 
         $statement->bindParam(':Nombreusuario', $username);
@@ -153,29 +154,32 @@ class UserRepository implements UserRepositoryInterface
 
     public function emailExists(string $email, ?int $excludeId = null): bool
     {
-        $sql = "SELECT COUNT(*) FROM `tbl-usuarios` WHERE Correo = :Correo";
+        $sql = "SELECT EXISTS(SELECT 1 FROM `tbl-usuarios` WHERE Correo = :Correo";
         if ($excludeId !== null) {
             $sql .= " AND ID != :ExcludeId";
         }
+        $sql .= ')';
         $statement = $this->connection->prepare($sql);
         $statement->bindParam(':Correo', $email);
         if ($excludeId !== null) {
             $statement->bindParam(':ExcludeId', $excludeId, PDO::PARAM_INT);
         }
         $statement->execute();
-        return (int)$statement->fetchColumn() > 0;
+        return (bool)$statement->fetchColumn();
     }
 
     public function usernameExistsExcluding(string $username, int $excludeId): bool
     {
         $statement = $this->connection->prepare(
-            "SELECT COUNT(*) FROM `tbl-usuarios`
-             WHERE Nombreusuario = :Nombreusuario AND ID != :ExcludeId"
+            "SELECT EXISTS(
+                SELECT 1 FROM `tbl-usuarios`
+                WHERE Nombreusuario = :Nombreusuario AND ID != :ExcludeId
+             )"
         );
         $statement->bindParam(':Nombreusuario', $username);
         $statement->bindParam(':ExcludeId', $excludeId, PDO::PARAM_INT);
         $statement->execute();
-        return (int)$statement->fetchColumn() > 0;
+        return (bool)$statement->fetchColumn();
     }
 
     public function countAll(): int

@@ -10,7 +10,6 @@ class UpdateUserRequestTest extends TestCase
     private function validData(): array
     {
         return [
-            'txtID'    => '3',
             'usuario'  => 'jdoe',
             'password' => '',
             'correo'   => 'jdoe@example.com',
@@ -21,7 +20,6 @@ class UpdateUserRequestTest extends TestCase
     {
         $req = UpdateUserRequest::fromArray($this->validData());
 
-        $this->assertSame(3, $req->id);
         $this->assertSame('jdoe', $req->usuario);
         $this->assertSame('', $req->password);
         $this->assertSame('jdoe@example.com', $req->correo);
@@ -48,11 +46,11 @@ class UpdateUserRequestTest extends TestCase
         $this->assertArrayHasKey('password', $errors);
     }
 
-    public function test_validate_flags_id_zero(): void
+    public function test_fromArray_does_not_expose_route_id_from_payload(): void
     {
-        $errors = UpdateUserRequest::fromArray(array_merge($this->validData(), ['txtID' => '0']))->validate();
+        $req = UpdateUserRequest::fromArray(array_merge($this->validData(), ['txtID' => '99']));
 
-        $this->assertArrayHasKey('txtID', $errors);
+        $this->assertFalse(property_exists($req, 'id'));
     }
 
     public function test_validate_flags_empty_usuario(): void

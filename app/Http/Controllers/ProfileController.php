@@ -20,7 +20,6 @@ class ProfileController extends Controller
 
     public function show(): void
     {
-        $this->requireLogin();
 
         Security::startSession();
         $userId  = (int)($_SESSION['user_id'] ?? 0);
@@ -42,24 +41,31 @@ class ProfileController extends Controller
 
     public function updateData(): void
     {
-        $this->requireLogin();
 
-        if (!$this->hasValidCsrfToken($_POST)) {
-            Flash::set('Token de seguridad inválido.', 'error');
-            $this->redirect('perfil');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Token de seguridad inválido.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                Flash::set($message, 'error');
+                $this->redirect('perfil');
+            });
+            return;
         }
 
         Security::startSession();
         $userId = (int)($_SESSION['user_id'] ?? 0);
-        $req    = UpdateProfileRequest::forUser($userId, $_POST);
+        if ($userId <= 0) {
+            Flash::set('Sesión de usuario no válida.', 'error');
+            $this->redirect('perfil');
+        }
+        $req    = UpdateProfileRequest::fromArray($_POST);
         $errors = $req->validate();
 
         if (!empty($errors)) {
-            Flash::set(array_values($errors)[0], 'error');
+            Flash::set($this->firstValidationError($errors) ?? '', 'error');
             $this->redirect('perfil');
         }
 
-        $result = $this->profileUseCase->updateData($req);
+        $result = $this->profileUseCase->updateData($userId, $req);
 
         if ($result->success) {
             Flash::set($result->message ?? 'Datos actualizados exitosamente.');
@@ -72,24 +78,31 @@ class ProfileController extends Controller
 
     public function changePassword(): void
     {
-        $this->requireLogin();
 
-        if (!$this->hasValidCsrfToken($_POST)) {
-            Flash::set('Token de seguridad inválido.', 'error');
-            $this->redirect('perfil');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Token de seguridad inválido.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                Flash::set($message, 'error');
+                $this->redirect('perfil');
+            });
+            return;
         }
 
         Security::startSession();
         $userId = (int)($_SESSION['user_id'] ?? 0);
-        $req    = ChangePasswordRequest::forUser($userId, $_POST);
+        if ($userId <= 0) {
+            Flash::set('Sesión de usuario no válida.', 'error');
+            $this->redirect('perfil');
+        }
+        $req    = ChangePasswordRequest::fromArray($_POST);
         $errors = $req->validate();
 
         if (!empty($errors)) {
-            Flash::set(array_values($errors)[0], 'error');
+            Flash::set($this->firstValidationError($errors) ?? '', 'error');
             $this->redirect('perfil');
         }
 
-        $result = $this->profileUseCase->changePassword($req);
+        $result = $this->profileUseCase->changePassword($userId, $req);
 
         if ($result->success) {
             Flash::set($result->message ?? 'Contraseña actualizada exitosamente.');

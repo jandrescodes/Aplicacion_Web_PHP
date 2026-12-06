@@ -100,7 +100,7 @@ class UserUseCaseTest extends TestCase
                 $data['password'] === 'secret123' &&
                 $data['correo'] === 'jdoe@example.com'
             ))
-            ->willReturn(['success' => true, 'message' => 'Usuario creado exitosamente.']);
+            ->willReturn(OperationResult::ok('Usuario creado exitosamente.'));
 
         $result = $this->useCase->createUser($req);
 
@@ -114,7 +114,7 @@ class UserUseCaseTest extends TestCase
             'usuario' => 'jdoe', 'password' => 'secret123', 'correo' => 'jdoe@example.com',
         ]);
         $this->service->method('createUser')
-            ->willReturn(['success' => false, 'message' => 'No se pudo crear el usuario.']);
+            ->willReturn(OperationResult::fail('No se pudo crear el usuario.'));
 
         $result = $this->useCase->createUser($req);
 
@@ -127,7 +127,7 @@ class UserUseCaseTest extends TestCase
     public function test_updateUser_passes_id_and_request_fields_to_service(): void
     {
         $req = UpdateUserRequest::fromArray([
-            'txtID' => '3', 'usuario' => 'jdoe', 'password' => '', 'correo' => 'jdoe@example.com',
+            'usuario' => 'jdoe', 'password' => '', 'correo' => 'jdoe@example.com',
         ]);
 
         $this->service->expects($this->once())
@@ -135,9 +135,9 @@ class UserUseCaseTest extends TestCase
             ->with(3, $this->callback(fn($data) =>
                 $data['usuario'] === 'jdoe' && $data['correo'] === 'jdoe@example.com'
             ))
-            ->willReturn(['success' => true, 'message' => 'Usuario actualizado exitosamente.']);
+            ->willReturn(OperationResult::ok('Usuario actualizado exitosamente.'));
 
-        $result = $this->useCase->updateUser($req);
+        $result = $this->useCase->updateUser(3, $req);
 
         $this->assertTrue($result->success);
         $this->assertSame('Usuario actualizado exitosamente.', $result->message);
@@ -146,12 +146,12 @@ class UserUseCaseTest extends TestCase
     public function test_updateUser_wraps_service_failure_in_OperationResult(): void
     {
         $req = UpdateUserRequest::fromArray([
-            'txtID' => '3', 'usuario' => 'jdoe', 'password' => '', 'correo' => 'jdoe@example.com',
+            'usuario' => 'jdoe', 'password' => '', 'correo' => 'jdoe@example.com',
         ]);
         $this->service->method('updateUser')
-            ->willReturn(['success' => false, 'message' => 'No se encontró el usuario a editar.']);
+            ->willReturn(OperationResult::fail('No se encontró el usuario a editar.'));
 
-        $result = $this->useCase->updateUser($req);
+        $result = $this->useCase->updateUser(3, $req);
 
         $this->assertFalse($result->success);
     }
@@ -160,23 +160,31 @@ class UserUseCaseTest extends TestCase
 
     public function test_deleteUser_delegates_to_service_and_returns_true(): void
     {
-        $this->service->expects($this->once())->method('deleteUser')->with(4)->willReturn(true);
+        $this->service->expects($this->once())->method('deleteUser')->with(4)->willReturn(OperationResult::ok(''));
 
         $this->assertTrue($this->useCase->deleteUser(4));
     }
 
     public function test_deleteUser_returns_false_when_service_returns_false(): void
     {
-        $this->service->method('deleteUser')->willReturn(false);
+        $this->service->method('deleteUser')->willReturn(OperationResult::fail(''));
 
         $this->assertFalse($this->useCase->deleteUser(99));
+    }
+
+    public function test_deleteUser_refuses_when_actor_is_the_target(): void
+    {
+        // Un admin no puede eliminarse a sí mismo: el guard debe cortar antes de tocar el servicio.
+        $this->service->expects($this->never())->method('deleteUser');
+
+        $this->assertFalse($this->useCase->deleteUser(4, 4));
     }
 
     // --- eventos ---
 
     public function test_createUser_dispatches_UserCreated_on_success(): void
     {
-        $this->service->method('createUser')->willReturn(['success' => true, 'message' => '']);
+        $this->service->method('createUser')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
                 fn($e) => $e instanceof UserCreated && $e->actorId === 1 && $e->entityId === null
@@ -188,7 +196,7 @@ class UserUseCaseTest extends TestCase
 
     public function test_createUser_does_not_dispatch_on_failure(): void
     {
-        $this->service->method('createUser')->willReturn(['success' => false, 'message' => '']);
+        $this->service->method('createUser')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
         $req = StoreUserRequest::fromArray(['usuario' => 'jdoe', 'password' => 'secret123', 'correo' => 'jdoe@example.com']);
@@ -197,19 +205,28 @@ class UserUseCaseTest extends TestCase
 
     public function test_updateUser_dispatches_UserUpdated_on_success(): void
     {
-        $this->service->method('updateUser')->willReturn(['success' => true, 'message' => '']);
+        $this->service->method('updateUser')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
                 fn($e) => $e instanceof UserUpdated && $e->actorId === 1 && $e->entityId === 3
             ));
 
-        $req = UpdateUserRequest::fromArray(['txtID' => '3', 'usuario' => 'jdoe', 'password' => '', 'correo' => 'jdoe@example.com']);
-        $this->useCase->updateUser($req, 1);
+        $req = UpdateUserRequest::fromArray(['usuario' => 'jdoe', 'password' => '', 'correo' => 'jdoe@example.com']);
+        $this->useCase->updateUser(3, $req, 1);
+    }
+
+    public function test_updateUser_does_not_dispatch_on_failure(): void
+    {
+        $this->service->method('updateUser')->willReturn(OperationResult::fail(''));
+        $this->dispatcher->expects($this->never())->method('dispatch');
+
+        $req = UpdateUserRequest::fromArray(['usuario' => 'jdoe', 'password' => '', 'correo' => 'jdoe@example.com']);
+        $this->useCase->updateUser(3, $req, 1);
     }
 
     public function test_deleteUser_dispatches_UserDeleted_on_success(): void
     {
-        $this->service->method('deleteUser')->willReturn(true);
+        $this->service->method('deleteUser')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
                 fn($e) => $e instanceof UserDeleted && $e->actorId === 1 && $e->entityId === 4
@@ -220,7 +237,7 @@ class UserUseCaseTest extends TestCase
 
     public function test_deleteUser_does_not_dispatch_on_failure(): void
     {
-        $this->service->method('deleteUser')->willReturn(false);
+        $this->service->method('deleteUser')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
         $this->useCase->deleteUser(4, 1);

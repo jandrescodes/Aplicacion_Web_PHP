@@ -68,22 +68,9 @@ abstract class Controller
         return $breadcrumbs;
     }
 
-    protected function requireLogin(): void
-    {
-        $this->authMiddleware->requireLogin($this->publicBaseUrl . 'login');
-    }
-
     protected function currentUser(): string
     {
         return (string)$this->authMiddleware->currentUser();
-    }
-
-    protected function requireAdmin(): void
-    {
-        if (!$this->authMiddleware->isAdmin()) {
-            Flash::set('No tiene permisos para acceder a esta sección.', 'error');
-            $this->redirect('');
-        }
     }
 
     protected function redirect(string $route = ''): never
@@ -92,9 +79,26 @@ abstract class Controller
         exit();
     }
 
-    protected function hasValidCsrfToken(array $request): bool
+    protected function hasValidCsrfToken(): bool
     {
-        return Security::isValidCsrfToken($request['csrf_token'] ?? null);
+        $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $_POST['csrf_token'] ?? null;
+        return Security::isValidCsrfToken($token);
+    }
+
+    protected function firstValidationError(array $errors): ?string
+    {
+        return $errors === [] ? null : (string)reset($errors);
+    }
+
+    protected function handleInvalidCsrf(string $message, callable $htmlResponse, bool $jsonForAjax = false): void
+    {
+        if ($jsonForAjax && $this->isAjaxRequest()) {
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'message' => $message]);
+            exit;
+        }
+
+        $htmlResponse();
     }
 
     protected function isAjaxRequest(): bool

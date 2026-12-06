@@ -14,12 +14,19 @@ class LoginAttemptRepository implements LoginAttemptRepositoryInterface
         $this->connection = $connection;
     }
 
-    public function recordFailure(string $username, string $ip): void
+    public function recordAttempt(string $username, string $ip): int
     {
         $statement = $this->connection->prepare(
             "INSERT INTO `login_attempts` (username, ip) VALUES (:username, :ip)"
         );
         $statement->execute([':username' => $username, ':ip' => $ip]);
+        return (int)$this->connection->lastInsertId();
+    }
+
+    public function deleteById(int $id): void
+    {
+        $statement = $this->connection->prepare("DELETE FROM `login_attempts` WHERE id = :id");
+        $statement->execute([':id' => $id]);
     }
 
     public function countByUsername(string $username, int $windowSeconds): int

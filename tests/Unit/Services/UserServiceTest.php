@@ -75,7 +75,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['usuario' => '']));
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_failure_when_password_is_empty(): void
@@ -84,7 +84,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['password' => '']));
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_failure_when_password_shorter_than_8(): void
@@ -93,7 +93,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['password' => '1234567']));
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_failure_when_correo_is_empty(): void
@@ -102,7 +102,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['correo' => '']));
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_failure_when_correo_is_invalid(): void
@@ -111,7 +111,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['correo' => 'no-es-email']));
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     // --- createUser: email único ---
@@ -123,8 +123,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser($this->validCreateData());
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('El correo electrónico ya está registrado.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('El correo electrónico ya está registrado.', $result->message);
     }
 
     public function test_create_proceeds_when_email_does_not_exist(): void
@@ -134,7 +134,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser($this->validCreateData());
 
-        $this->assertTrue($result['success']);
+        $this->assertTrue($result->success);
     }
 
     // --- createUser: repository ---
@@ -157,8 +157,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser($this->validCreateData());
 
-        $this->assertTrue($result['success']);
-        $this->assertSame('Usuario creado exitosamente.', $result['message']);
+        $this->assertTrue($result->success);
+        $this->assertSame('Usuario creado exitosamente.', $result->message);
     }
 
     public function test_create_returns_failure_when_repository_returns_false(): void
@@ -167,7 +167,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser($this->validCreateData());
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_failure_when_repository_throws_PDOException(): void
@@ -176,8 +176,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->createUser($this->validCreateData());
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se pudo crear el usuario.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo crear el usuario.', $result->message);
     }
 
     // --- updateUser ---
@@ -188,8 +188,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateUser(0, $this->validUpdateData());
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('El ID del usuario no es válido.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('El ID del usuario no es válido.', $result->message);
     }
 
     public function test_update_returns_failure_when_email_already_taken_by_another_user(): void
@@ -200,8 +200,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateUser(2, $this->validUpdateData());
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('El correo electrónico ya está registrado.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('El correo electrónico ya está registrado.', $result->message);
     }
 
     public function test_update_allows_keeping_same_email(): void
@@ -212,7 +212,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateUser(2, $this->validUpdateData());
 
-        $this->assertTrue($result['success']);
+        $this->assertTrue($result->success);
     }
 
     public function test_update_returns_failure_when_user_not_found(): void
@@ -221,8 +221,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateUser(99, $this->validUpdateData());
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se encontró el usuario a editar.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se encontró el usuario a editar.', $result->message);
     }
 
     public function test_update_keeps_existing_password_when_empty_provided(): void
@@ -263,8 +263,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateUser(2, $this->validUpdateData());
 
-        $this->assertTrue($result['success']);
-        $this->assertSame('Usuario actualizado exitosamente.', $result['message']);
+        $this->assertTrue($result->success);
+        $this->assertSame('Usuario actualizado exitosamente.', $result->message);
     }
 
     public function test_update_returns_failure_when_repository_throws_PDOException(): void
@@ -274,8 +274,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateUser(2, $this->validUpdateData());
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se pudo actualizar el usuario.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo actualizar el usuario.', $result->message);
     }
 
     // --- deleteUser ---
@@ -284,14 +284,14 @@ class UserServiceTest extends TestCase
     {
         $this->repo->expects($this->never())->method('deleteById');
 
-        $this->assertFalse($this->service->deleteUser(0));
+        $this->assertFalse($this->service->deleteUser(0)->success);
     }
 
     public function test_delete_delegates_to_repository(): void
     {
         $this->repo->expects($this->once())->method('deleteById')->with(4)->willReturn(true);
 
-        $this->assertTrue($this->service->deleteUser(4));
+        $this->assertTrue($this->service->deleteUser(4)->success);
     }
 
     // --- verifyCurrentPassword ---
@@ -354,7 +354,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(0, $this->validProfileData());
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_updateProfile_returns_error_when_user_not_found(): void
@@ -363,7 +363,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(99, $this->validProfileData());
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_updateProfile_returns_error_when_usuario_empty(): void
@@ -372,7 +372,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, array_merge($this->validProfileData(), ['usuario' => '']));
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_updateProfile_returns_error_when_correo_empty(): void
@@ -381,7 +381,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, array_merge($this->validProfileData(), ['correo' => '']));
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_updateProfile_returns_error_when_correo_invalid_format(): void
@@ -390,7 +390,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, array_merge($this->validProfileData(), ['correo' => 'no-es-email']));
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_updateProfile_returns_error_when_username_taken_by_other_user(): void
@@ -401,8 +401,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, $this->validProfileData());
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('El nombre de usuario ya está en uso.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('El nombre de usuario ya está en uso.', $result->message);
     }
 
     public function test_updateProfile_returns_error_when_email_taken_by_other_user(): void
@@ -414,8 +414,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, $this->validProfileData());
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('El correo electrónico ya está registrado.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('El correo electrónico ya está registrado.', $result->message);
     }
 
     public function test_updateProfile_preserves_existing_password(): void
@@ -457,8 +457,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, array_merge($this->validProfileData(), ['usuario' => 'nuevo']));
 
-        $this->assertTrue($result['usuarioCambiado']);
-        $this->assertSame('nuevo', $result['nuevoUsuario']);
+        $this->assertTrue($result->data['usuarioCambiado']);
+        $this->assertSame('nuevo', $result->data['nuevoUsuario']);
     }
 
     public function test_updateProfile_sets_usuarioCambiado_false_when_username_unchanged(): void
@@ -470,7 +470,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, $this->validProfileData());
 
-        $this->assertFalse($result['usuarioCambiado']);
+        $this->assertFalse($result->data['usuarioCambiado']);
     }
 
     public function test_updateProfile_returns_error_when_repository_throws_pdo_exception(): void
@@ -482,7 +482,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, $this->validProfileData());
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_updateProfile_returns_success_on_valid_data(): void
@@ -494,8 +494,8 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->updateProfile(2, $this->validProfileData());
 
-        $this->assertTrue($result['success']);
-        $this->assertSame('Perfil actualizado exitosamente.', $result['message']);
+        $this->assertTrue($result->success);
+        $this->assertSame('Perfil actualizado exitosamente.', $result->message);
     }
 
     // --- changePassword ---
@@ -506,7 +506,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->changePassword(0, 'nueva12345');
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_changePassword_calls_updatePasswordHash_with_bcrypt(): void
@@ -518,7 +518,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->changePassword(2, 'nueva12345');
 
-        $this->assertTrue($result['success']);
+        $this->assertTrue($result->success);
     }
 
     public function test_changePassword_returns_error_when_repository_returns_false(): void
@@ -527,7 +527,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->changePassword(2, 'nueva12345');
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_changePassword_returns_error_when_repository_throws_pdo_exception(): void
@@ -536,7 +536,7 @@ class UserServiceTest extends TestCase
 
         $result = $this->service->changePassword(2, 'nueva12345');
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_changePassword_revokes_remember_token_after_update(): void

@@ -20,8 +20,6 @@ class PositionsController extends Controller
 
     public function index(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
         $lista_tbl_puestos = $this->positionUseCase->listPositions();
         $this->renderWithLayout(
             'positions/index.php',
@@ -39,8 +37,6 @@ class PositionsController extends Controller
 
     public function createForm(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
         $formAction = 'puestos-crear';
         $mensaje = '';
         $this->renderWithLayout(
@@ -58,17 +54,19 @@ class PositionsController extends Controller
 
     public function create(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
-        if (!$this->hasValidCsrfToken($_POST)) {
-            Flash::set('Solicitud inválida, recargue la página e intente nuevamente.', 'error');
-            $this->redirect('puestos-crear');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Solicitud inválida, recargue la página e intente nuevamente.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                Flash::set($message, 'error');
+                $this->redirect('puestos-crear');
+            });
+            return;
         }
 
         $req    = StorePositionRequest::fromArray($_POST);
         $errors = $req->validate();
         if ($errors !== []) {
-            Flash::set((string)reset($errors), 'error');
+            Flash::set($this->firstValidationError($errors) ?? '', 'error');
             $this->redirect('puestos-crear');
         }
 
@@ -95,8 +93,6 @@ class PositionsController extends Controller
 
     public function editForm(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
         $txtID  = (int)($_GET['txtID'] ?? 0);
         $puesto = $this->positionUseCase->getPosition($txtID);
         if ($puesto === null) {
@@ -122,27 +118,35 @@ class PositionsController extends Controller
 
     public function edit(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
-        if (!$this->hasValidCsrfToken($_POST)) {
-            Flash::set('Solicitud inválida, recargue la página e intente nuevamente.', 'error');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Solicitud inválida, recargue la página e intente nuevamente.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                Flash::set($message, 'error');
+                $this->redirect('puestos');
+            });
+            return;
+        }
+
+        $positionId = (int)($_POST['txtID'] ?? 0);
+        if ($positionId <= 0) {
+            Flash::set('El ID del puesto no es válido.', 'error');
             $this->redirect('puestos');
         }
 
         $req    = UpdatePositionRequest::fromArray($_POST);
         $errors = $req->validate();
         if ($errors !== []) {
-            Flash::set((string)reset($errors), 'error');
+            Flash::set($this->firstValidationError($errors) ?? '', 'error');
             $this->redirect('puestos');
         }
 
-        $result = $this->positionUseCase->updatePosition($req, $_SESSION['user_id'] ?? null);
+        $result = $this->positionUseCase->updatePosition($positionId, $req, $_SESSION['user_id'] ?? null);
         if ($result->success) {
             Flash::set($result->message ?? 'Puesto actualizado exitosamente.');
             $this->redirect('puestos');
         }
 
-        $txtID           = $req->id;
+        $txtID           = $positionId;
         $formAction      = 'puestos-editar';
         $mensaje         = $result->message ?? 'No se pudo actualizar el puesto.';
         $nombredelpuesto = $req->nombre;
@@ -161,19 +165,15 @@ class PositionsController extends Controller
 
     public function delete(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
         $isAjax = $this->isAjaxRequest();
 
-        if (!$this->hasValidCsrfToken($_POST)) {
+        if (!$this->hasValidCsrfToken()) {
             $msg = 'Solicitud inválida, recargue la página e intente nuevamente.';
-            if ($isAjax) {
-                header('Content-Type: application/json');
-                echo json_encode(['success' => false, 'message' => $msg]);
-                exit;
-            }
-            Flash::set($msg, 'error');
-            $this->redirect('puestos');
+            $this->handleInvalidCsrf($msg, function () use ($msg): void {
+                Flash::set($msg, 'error');
+                $this->redirect('puestos');
+            }, $isAjax);
+            return;
         }
 
         $txtID = (int)($_POST['txtID'] ?? 0);

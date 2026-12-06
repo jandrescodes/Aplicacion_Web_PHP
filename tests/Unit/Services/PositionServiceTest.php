@@ -74,8 +74,8 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->createPosition(['nombredelpuesto' => '']);
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('Debe ingresar el nombre del puesto.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('Debe ingresar el nombre del puesto.', $result->message);
     }
 
     public function test_create_returns_failure_when_name_is_whitespace(): void
@@ -84,7 +84,7 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->createPosition(['nombredelpuesto' => '   ']);
 
-        $this->assertFalse($result['success']);
+        $this->assertFalse($result->success);
     }
 
     public function test_create_returns_success_when_repository_succeeds(): void
@@ -93,8 +93,8 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->createPosition(['nombredelpuesto' => 'Analista']);
 
-        $this->assertTrue($result['success']);
-        $this->assertSame('Puesto creado exitosamente.', $result['message']);
+        $this->assertTrue($result->success);
+        $this->assertSame('Puesto creado exitosamente.', $result->message);
     }
 
     public function test_create_returns_failure_when_repository_returns_false(): void
@@ -103,8 +103,8 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->createPosition(['nombredelpuesto' => 'Analista']);
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se pudo crear el puesto.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo crear el puesto.', $result->message);
     }
 
     public function test_create_returns_failure_when_repository_throws_PDOException(): void
@@ -113,8 +113,20 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->createPosition(['nombredelpuesto' => 'Analista']);
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se pudo crear el puesto.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo crear el puesto.', $result->message);
+    }
+
+    public function test_create_returns_duplicate_name_message_for_unique_constraint_violation(): void
+    {
+        $exception = new PDOException('Duplicate entry');
+        $exception->errorInfo = ['23000', 1062, 'Duplicate entry'];
+        $this->repo->method('create')->willThrowException($exception);
+
+        $result = $this->service->createPosition(['nombredelpuesto' => 'Analista']);
+
+        $this->assertFalse($result->success);
+        $this->assertSame('El nombre del puesto ya está registrado.', $result->message);
     }
 
     public function test_create_passes_trimmed_name_to_repository(): void
@@ -135,16 +147,16 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->updatePosition(0, ['nombredelpuesto' => 'X']);
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('El ID del puesto no es válido.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('El ID del puesto no es válido.', $result->message);
     }
 
     public function test_update_returns_failure_when_name_is_empty(): void
     {
         $result = $this->service->updatePosition(1, ['nombredelpuesto' => '']);
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('Debe ingresar el nombre del puesto.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('Debe ingresar el nombre del puesto.', $result->message);
     }
 
     public function test_update_returns_failure_when_position_not_found(): void
@@ -153,8 +165,8 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->updatePosition(99, ['nombredelpuesto' => 'Director']);
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se encontró el puesto a editar.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se encontró el puesto a editar.', $result->message);
     }
 
     public function test_update_returns_success_when_repository_succeeds(): void
@@ -164,8 +176,8 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->updatePosition(1, ['nombredelpuesto' => 'Director']);
 
-        $this->assertTrue($result['success']);
-        $this->assertSame('Puesto actualizado exitosamente.', $result['message']);
+        $this->assertTrue($result->success);
+        $this->assertSame('Puesto actualizado exitosamente.', $result->message);
     }
 
     public function test_update_returns_failure_when_repository_throws_PDOException(): void
@@ -175,8 +187,21 @@ class PositionServiceTest extends TestCase
 
         $result = $this->service->updatePosition(1, ['nombredelpuesto' => 'Director']);
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('No se pudo actualizar el puesto.', $result['message']);
+        $this->assertFalse($result->success);
+        $this->assertSame('No se pudo actualizar el puesto.', $result->message);
+    }
+
+    public function test_update_returns_duplicate_name_message_for_unique_constraint_violation(): void
+    {
+        $exception = new PDOException('Duplicate entry');
+        $exception->errorInfo = ['23000', 1062, 'Duplicate entry'];
+        $this->repo->method('findById')->willReturn($this->makePosition());
+        $this->repo->method('update')->willThrowException($exception);
+
+        $result = $this->service->updatePosition(1, ['nombredelpuesto' => 'Director']);
+
+        $this->assertFalse($result->success);
+        $this->assertSame('El nombre del puesto ya está registrado.', $result->message);
     }
 
     // --- deletePosition ---
@@ -185,13 +210,13 @@ class PositionServiceTest extends TestCase
     {
         $this->repo->expects($this->never())->method('deleteById');
 
-        $this->assertFalse($this->service->deletePosition(0));
+        $this->assertFalse($this->service->deletePosition(0)->success);
     }
 
     public function test_delete_delegates_to_repository(): void
     {
         $this->repo->expects($this->once())->method('deleteById')->with(5)->willReturn(true);
 
-        $this->assertTrue($this->service->deletePosition(5));
+        $this->assertTrue($this->service->deletePosition(5)->success);
     }
 }

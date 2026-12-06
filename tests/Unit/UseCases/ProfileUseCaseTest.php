@@ -26,14 +26,14 @@ class ProfileUseCaseTest extends TestCase
         $this->useCase      = new ProfileUseCase($this->userService, $this->dispatcher);
     }
 
-    private function makeUpdateReq(int $userId = 5): UpdateProfileRequest
+    private function makeUpdateReq(): UpdateProfileRequest
     {
-        return UpdateProfileRequest::forUser($userId, ['usuario' => 'jdoe', 'correo' => 'jdoe@example.com']);
+        return UpdateProfileRequest::fromArray(['usuario' => 'jdoe', 'correo' => 'jdoe@example.com']);
     }
 
-    private function makeChangePasswordReq(int $userId = 5): ChangePasswordRequest
+    private function makeChangePasswordReq(): ChangePasswordRequest
     {
-        return ChangePasswordRequest::forUser($userId, [
+        return ChangePasswordRequest::fromArray([
             'currentPassword'    => 'oldpass1',
             'newPassword'        => 'newpass1',
             'confirmNewPassword' => 'newpass1',
@@ -44,11 +44,11 @@ class ProfileUseCaseTest extends TestCase
 
     public function test_updateData_returns_success_when_service_succeeds(): void
     {
-        $this->userService->method('updateProfile')->willReturn([
-            'success' => true, 'message' => 'Datos actualizados.', 'usuarioCambiado' => false, 'nuevoUsuario' => 'jdoe',
-        ]);
+        $this->userService->method('updateProfile')->willReturn(
+            OperationResult::ok('Datos actualizados.', ['usuarioCambiado' => false, 'nuevoUsuario' => 'jdoe'])
+        );
 
-        $result = $this->useCase->updateData($this->makeUpdateReq());
+        $result = $this->useCase->updateData(5, $this->makeUpdateReq());
 
         $this->assertInstanceOf(OperationResult::class, $result);
         $this->assertTrue($result->success);
@@ -56,11 +56,9 @@ class ProfileUseCaseTest extends TestCase
 
     public function test_updateData_returns_failure_when_service_fails(): void
     {
-        $this->userService->method('updateProfile')->willReturn([
-            'success' => false, 'message' => 'Correo en uso.', 'usuarioCambiado' => false, 'nuevoUsuario' => '',
-        ]);
+        $this->userService->method('updateProfile')->willReturn(OperationResult::fail('Correo en uso.'));
 
-        $result = $this->useCase->updateData($this->makeUpdateReq());
+        $result = $this->useCase->updateData(5, $this->makeUpdateReq());
 
         $this->assertFalse($result->success);
         $this->assertSame('Correo en uso.', $result->message);
@@ -68,25 +66,23 @@ class ProfileUseCaseTest extends TestCase
 
     public function test_updateData_dispatches_ProfileUpdated_on_success(): void
     {
-        $this->userService->method('updateProfile')->willReturn([
-            'success' => true, 'message' => '', 'usuarioCambiado' => false, 'nuevoUsuario' => '',
-        ]);
+        $this->userService->method('updateProfile')->willReturn(
+            OperationResult::ok('', ['usuarioCambiado' => false, 'nuevoUsuario' => ''])
+        );
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
                 fn($e) => $e instanceof ProfileUpdated && $e->actorId === 5 && $e->entityId === 5
             ));
 
-        $this->useCase->updateData($this->makeUpdateReq(5));
+        $this->useCase->updateData(5, $this->makeUpdateReq());
     }
 
     public function test_updateData_does_not_dispatch_on_failure(): void
     {
-        $this->userService->method('updateProfile')->willReturn([
-            'success' => false, 'message' => '', 'usuarioCambiado' => false, 'nuevoUsuario' => '',
-        ]);
+        $this->userService->method('updateProfile')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
-        $this->useCase->updateData($this->makeUpdateReq(5));
+        $this->useCase->updateData(5, $this->makeUpdateReq());
     }
 
     // --- changePassword ---
@@ -96,7 +92,7 @@ class ProfileUseCaseTest extends TestCase
         $this->userService->method('verifyCurrentPassword')->willReturn(false);
         $this->dispatcher->expects($this->never())->method('dispatch');
 
-        $result = $this->useCase->changePassword($this->makeChangePasswordReq());
+        $result = $this->useCase->changePassword(5, $this->makeChangePasswordReq());
 
         $this->assertFalse($result->success);
         $this->assertSame('La contraseña actual es incorrecta.', $result->message);
@@ -105,9 +101,9 @@ class ProfileUseCaseTest extends TestCase
     public function test_changePassword_returns_success_when_service_succeeds(): void
     {
         $this->userService->method('verifyCurrentPassword')->willReturn(true);
-        $this->userService->method('changePassword')->willReturn(['success' => true, 'message' => 'Contraseña actualizada.']);
+        $this->userService->method('changePassword')->willReturn(OperationResult::ok('Contraseña actualizada.'));
 
-        $result = $this->useCase->changePassword($this->makeChangePasswordReq());
+        $result = $this->useCase->changePassword(5, $this->makeChangePasswordReq());
 
         $this->assertTrue($result->success);
     }
@@ -115,21 +111,21 @@ class ProfileUseCaseTest extends TestCase
     public function test_changePassword_dispatches_PasswordChanged_on_success(): void
     {
         $this->userService->method('verifyCurrentPassword')->willReturn(true);
-        $this->userService->method('changePassword')->willReturn(['success' => true, 'message' => '']);
+        $this->userService->method('changePassword')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
                 fn($e) => $e instanceof PasswordChanged && $e->actorId === 5 && $e->entityId === 5
             ));
 
-        $this->useCase->changePassword($this->makeChangePasswordReq(5));
+        $this->useCase->changePassword(5, $this->makeChangePasswordReq());
     }
 
     public function test_changePassword_does_not_dispatch_on_failure(): void
     {
         $this->userService->method('verifyCurrentPassword')->willReturn(true);
-        $this->userService->method('changePassword')->willReturn(['success' => false, 'message' => '']);
+        $this->userService->method('changePassword')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
-        $this->useCase->changePassword($this->makeChangePasswordReq(5));
+        $this->useCase->changePassword(5, $this->makeChangePasswordReq());
     }
 }

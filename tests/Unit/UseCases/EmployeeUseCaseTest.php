@@ -104,7 +104,7 @@ class EmployeeUseCaseTest extends TestCase
         $req = StoreEmployeeRequest::fromArray([
             'primernombre' => 'Juan', 'segundonombre' => '',
             'primerapellido' => 'Pérez', 'segundoapellido' => 'López',
-            'idpuesto' => '3', 'fechadeingreso' => '2024-01-15',
+            'fechadeingreso' => '2024-01-15',
         ]);
 
         $this->service->expects($this->once())
@@ -115,12 +115,12 @@ class EmployeeUseCaseTest extends TestCase
                     $data['idpuesto'] === 3 &&
                     $data['fechadeingreso'] === '2024-01-15'
                 ),
-                [],
+                ['foto' => [], 'CV' => []],
                 '/tmp'
             )
-            ->willReturn(['success' => true, 'message' => 'Empleado creado exitosamente.']);
+            ->willReturn(OperationResult::ok('Empleado creado exitosamente.'));
 
-        $result = $this->useCase->createEmployee($req, [], '/tmp');
+        $result = $this->useCase->createEmployee($req, 3, [], [], '/tmp');
 
         $this->assertInstanceOf(OperationResult::class, $result);
         $this->assertTrue($result->success);
@@ -130,12 +130,12 @@ class EmployeeUseCaseTest extends TestCase
     {
         $req = StoreEmployeeRequest::fromArray([
             'primernombre' => 'Ana', 'primerapellido' => 'Gómez', 'segundoapellido' => 'Ruiz',
-            'idpuesto' => '2', 'fechadeingreso' => '2024-05-01',
+            'fechadeingreso' => '2024-05-01',
         ]);
         $this->service->method('createEmployee')
-            ->willReturn(['success' => true, 'message' => 'Empleado creado exitosamente.']);
+            ->willReturn(OperationResult::ok('Empleado creado exitosamente.'));
 
-        $result = $this->useCase->createEmployee($req, [], '/tmp');
+        $result = $this->useCase->createEmployee($req, 2, [], [], '/tmp');
 
         $this->assertTrue($result->success);
         $this->assertSame('Empleado creado exitosamente.', $result->message);
@@ -145,12 +145,12 @@ class EmployeeUseCaseTest extends TestCase
     {
         $req = StoreEmployeeRequest::fromArray([
             'primernombre' => 'Ana', 'primerapellido' => 'Gómez', 'segundoapellido' => 'Ruiz',
-            'idpuesto' => '2', 'fechadeingreso' => '2024-05-01',
+            'fechadeingreso' => '2024-05-01',
         ]);
         $this->service->method('createEmployee')
-            ->willReturn(['success' => false, 'message' => 'No se pudo crear el empleado.']);
+            ->willReturn(OperationResult::fail('No se pudo crear el empleado.'));
 
-        $result = $this->useCase->createEmployee($req, [], '/tmp');
+        $result = $this->useCase->createEmployee($req, 2, [], [], '/tmp');
 
         $this->assertFalse($result->success);
         $this->assertSame('No se pudo crear el empleado.', $result->message);
@@ -161,16 +161,16 @@ class EmployeeUseCaseTest extends TestCase
     public function test_updateEmployee_includes_id_when_calling_service(): void
     {
         $req = UpdateEmployeeRequest::fromArray([
-            'txtID' => '5', 'primernombre' => 'Juan', 'primerapellido' => 'Pérez',
-            'segundoapellido' => 'López', 'idpuesto' => '3', 'fechadeingreso' => '2024-01-15',
+            'primernombre' => 'Juan', 'primerapellido' => 'Pérez',
+            'segundoapellido' => 'López', 'fechadeingreso' => '2024-01-15',
         ]);
 
         $this->service->expects($this->once())
             ->method('updateEmployee')
-            ->with(5, $this->isType('array'), [], '/tmp')
-            ->willReturn(['success' => true, 'message' => 'Empleado actualizado exitosamente.']);
+            ->with(5, $this->isType('array'), ['foto' => [], 'CV' => []], '/tmp')
+            ->willReturn(OperationResult::ok('Empleado actualizado exitosamente.'));
 
-        $result = $this->useCase->updateEmployee($req, [], '/tmp');
+        $result = $this->useCase->updateEmployee(5, $req, 3, [], [], '/tmp');
 
         $this->assertTrue($result->success);
     }
@@ -178,13 +178,13 @@ class EmployeeUseCaseTest extends TestCase
     public function test_updateEmployee_wraps_service_failure_in_OperationResult(): void
     {
         $req = UpdateEmployeeRequest::fromArray([
-            'txtID' => '5', 'primernombre' => 'Juan', 'primerapellido' => 'Pérez',
-            'segundoapellido' => 'López', 'idpuesto' => '3', 'fechadeingreso' => '2024-01-15',
+            'primernombre' => 'Juan', 'primerapellido' => 'Pérez',
+            'segundoapellido' => 'López', 'fechadeingreso' => '2024-01-15',
         ]);
         $this->service->method('updateEmployee')
-            ->willReturn(['success' => false, 'message' => 'No se pudo actualizar el empleado.']);
+            ->willReturn(OperationResult::fail('No se pudo actualizar el empleado.'));
 
-        $result = $this->useCase->updateEmployee($req, [], '/tmp');
+        $result = $this->useCase->updateEmployee(5, $req, 3, [], [], '/tmp');
 
         $this->assertFalse($result->success);
     }
@@ -196,14 +196,14 @@ class EmployeeUseCaseTest extends TestCase
         $this->service->expects($this->once())
             ->method('deleteEmployee')
             ->with(3, '/tmp')
-            ->willReturn(true);
+            ->willReturn(OperationResult::ok(''));
 
         $this->assertTrue($this->useCase->deleteEmployee(3, '/tmp'));
     }
 
     public function test_deleteEmployee_returns_false_when_service_returns_false(): void
     {
-        $this->service->method('deleteEmployee')->willReturn(false);
+        $this->service->method('deleteEmployee')->willReturn(OperationResult::fail(''));
 
         $this->assertFalse($this->useCase->deleteEmployee(0, '/tmp'));
     }
@@ -212,7 +212,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_createEmployee_dispatches_EmployeeCreated_on_success(): void
     {
-        $this->service->method('createEmployee')->willReturn(['success' => true, 'message' => '']);
+        $this->service->method('createEmployee')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())
             ->method('dispatch')
             ->with($this->callback(
@@ -221,26 +221,26 @@ class EmployeeUseCaseTest extends TestCase
 
         $req = StoreEmployeeRequest::fromArray([
             'primernombre' => 'Ana', 'primerapellido' => 'Gómez', 'segundoapellido' => 'Ruiz',
-            'idpuesto' => '1', 'fechadeingreso' => '2024-01-01',
+            'fechadeingreso' => '2024-01-01',
         ]);
-        $this->useCase->createEmployee($req, [], '/tmp', 2);
+        $this->useCase->createEmployee($req, 1, [], [], '/tmp', 2);
     }
 
     public function test_createEmployee_does_not_dispatch_on_failure(): void
     {
-        $this->service->method('createEmployee')->willReturn(['success' => false, 'message' => '']);
+        $this->service->method('createEmployee')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
         $req = StoreEmployeeRequest::fromArray([
             'primernombre' => 'Ana', 'primerapellido' => 'Gómez', 'segundoapellido' => 'Ruiz',
-            'idpuesto' => '1', 'fechadeingreso' => '2024-01-01',
+            'fechadeingreso' => '2024-01-01',
         ]);
-        $this->useCase->createEmployee($req, [], '/tmp', 2);
+        $this->useCase->createEmployee($req, 1, [], [], '/tmp', 2);
     }
 
     public function test_updateEmployee_dispatches_EmployeeUpdated_on_success(): void
     {
-        $this->service->method('updateEmployee')->willReturn(['success' => true, 'message' => '']);
+        $this->service->method('updateEmployee')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())
             ->method('dispatch')
             ->with($this->callback(
@@ -248,15 +248,27 @@ class EmployeeUseCaseTest extends TestCase
             ));
 
         $req = UpdateEmployeeRequest::fromArray([
-            'txtID' => '5', 'primernombre' => 'Juan', 'primerapellido' => 'Pérez',
-            'segundoapellido' => 'López', 'idpuesto' => '3', 'fechadeingreso' => '2024-01-15',
+            'primernombre' => 'Juan', 'primerapellido' => 'Pérez',
+            'segundoapellido' => 'López', 'fechadeingreso' => '2024-01-15',
         ]);
-        $this->useCase->updateEmployee($req, [], '/tmp', 2);
+        $this->useCase->updateEmployee(5, $req, 3, [], [], '/tmp', 2);
+    }
+
+    public function test_updateEmployee_does_not_dispatch_on_failure(): void
+    {
+        $this->service->method('updateEmployee')->willReturn(OperationResult::fail(''));
+        $this->dispatcher->expects($this->never())->method('dispatch');
+
+        $req = UpdateEmployeeRequest::fromArray([
+            'primernombre' => 'Juan', 'primerapellido' => 'Pérez',
+            'segundoapellido' => 'López', 'fechadeingreso' => '2024-01-15',
+        ]);
+        $this->useCase->updateEmployee(5, $req, 3, [], [], '/tmp', 2);
     }
 
     public function test_deleteEmployee_dispatches_EmployeeDeleted_on_success(): void
     {
-        $this->service->method('deleteEmployee')->willReturn(true);
+        $this->service->method('deleteEmployee')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())
             ->method('dispatch')
             ->with($this->callback(
@@ -268,7 +280,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_deleteEmployee_does_not_dispatch_on_failure(): void
     {
-        $this->service->method('deleteEmployee')->willReturn(false);
+        $this->service->method('deleteEmployee')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
         $this->useCase->deleteEmployee(3, '/tmp', 2);

@@ -33,32 +33,24 @@ class PositionUseCase
     public function createPosition(StorePositionRequest $req, ?int $actorId = null): OperationResult
     {
         $result = $this->positionService->createPosition(['nombredelpuesto' => $req->nombre]);
-        $operationResult = new OperationResult(
-            (bool)($result['success'] ?? false),
-            (string)($result['message'] ?? '')
-        );
-        if ($operationResult->success) {
+        if ($result->success) {
             $this->dispatcher->dispatch(new PositionCreated($actorId));
         }
-        return $operationResult;
+        return $result;
     }
 
-    public function updatePosition(UpdatePositionRequest $req, ?int $actorId = null): OperationResult
+    public function updatePosition(int $positionId, UpdatePositionRequest $req, ?int $actorId = null): OperationResult
     {
-        $result = $this->positionService->updatePosition($req->id, ['nombredelpuesto' => $req->nombre]);
-        $operationResult = new OperationResult(
-            (bool)($result['success'] ?? false),
-            (string)($result['message'] ?? '')
-        );
-        if ($operationResult->success) {
-            $this->dispatcher->dispatch(new PositionUpdated($actorId, $req->id));
+        $result = $this->positionService->updatePosition($positionId, ['nombredelpuesto' => $req->nombre]);
+        if ($result->success) {
+            $this->dispatcher->dispatch(new PositionUpdated($actorId, $positionId));
         }
-        return $operationResult;
+        return $result;
     }
 
     public function deletePosition(int $id, ?int $actorId = null): bool
     {
-        $deleted = $this->positionService->deletePosition($id);
+        $deleted = $this->positionService->deletePosition($id)->success;
         if ($deleted) {
             $this->dispatcher->dispatch(new PositionDeleted($actorId, $id));
         }

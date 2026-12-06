@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Domain\Contracts\UserRepositoryInterface;
 use App\Domain\Models\User;
+use App\UseCases\DTOs\OperationResult;
 use PDOException;
 
 class UserService
@@ -30,22 +31,22 @@ class UserService
         return $this->userRepository->findById($userId);
     }
 
-    public function createUser($data)
+    public function createUser($data): OperationResult
     {
         $validationError = $this->validateUserData($data, false);
         if ($validationError !== null) {
-            return ['success' => false, 'message' => $validationError];
+            return OperationResult::fail($validationError);
         }
 
         $correo = trim((string)($data['correo'] ?? ''));
         if ($this->userRepository->emailExists($correo)) {
-            return ['success' => false, 'message' => 'El correo electrónico ya está registrado.'];
+            return OperationResult::fail('El correo electrónico ya está registrado.');
         }
 
         $rawPassword = trim((string)($data['password'] ?? ''));
         $passwordHash = password_hash($rawPassword, PASSWORD_DEFAULT);
         if (!is_string($passwordHash) || $passwordHash === '') {
-            return ['success' => false, 'message' => 'No se pudo procesar la contraseña.'];
+            return OperationResult::fail('No se pudo procesar la contraseña.');
         }
 
         try {
@@ -55,36 +56,36 @@ class UserService
                 'Correo' => $correo,
             ]);
         } catch (PDOException $exception) {
-            return ['success' => false, 'message' => 'No se pudo crear el usuario.'];
+            return OperationResult::fail('No se pudo crear el usuario.');
         }
 
         if (!$created) {
-            return ['success' => false, 'message' => 'No se pudo crear el usuario.'];
+            return OperationResult::fail('No se pudo crear el usuario.');
         }
 
-        return ['success' => true, 'message' => 'Usuario creado exitosamente.'];
+        return OperationResult::ok('Usuario creado exitosamente.');
     }
 
-    public function updateUser($id, $data)
+    public function updateUser($id, $data): OperationResult
     {
         $userId = (int)$id;
         if ($userId <= 0) {
-            return ['success' => false, 'message' => 'El ID del usuario no es válido.'];
+            return OperationResult::fail('El ID del usuario no es válido.');
         }
 
         $validationError = $this->validateUserData($data, true);
         if ($validationError !== null) {
-            return ['success' => false, 'message' => $validationError];
+            return OperationResult::fail($validationError);
         }
 
         $existingUser = $this->userRepository->findById($userId);
         if ($existingUser === null) {
-            return ['success' => false, 'message' => 'No se encontró el usuario a editar.'];
+            return OperationResult::fail('No se encontró el usuario a editar.');
         }
 
         $correo = trim((string)($data['correo'] ?? ''));
         if ($this->userRepository->emailExists($correo, $userId)) {
-            return ['success' => false, 'message' => 'El correo electrónico ya está registrado.'];
+            return OperationResult::fail('El correo electrónico ya está registrado.');
         }
 
         $rawPassword = trim((string)($data['password'] ?? ''));
@@ -92,7 +93,7 @@ class UserService
         if ($rawPassword !== '') {
             $passwordHash = password_hash($rawPassword, PASSWORD_DEFAULT);
             if (!is_string($passwordHash) || $passwordHash === '') {
-                return ['success' => false, 'message' => 'No se pudo procesar la contraseña.'];
+                return OperationResult::fail('No se pudo procesar la contraseña.');
             }
             $passwordToPersist = $passwordHash;
         }
@@ -109,14 +110,14 @@ class UserService
                 $this->userRepository->clearRememberToken($userId);
             }
         } catch (PDOException $exception) {
-            return ['success' => false, 'message' => 'No se pudo actualizar el usuario.'];
+            return OperationResult::fail('No se pudo actualizar el usuario.');
         }
 
         if (!$updated) {
-            return ['success' => false, 'message' => 'No se pudo actualizar el usuario.'];
+            return OperationResult::fail('No se pudo actualizar el usuario.');
         }
 
-        return ['success' => true, 'message' => 'Usuario actualizado exitosamente.'];
+        return OperationResult::ok('Usuario actualizado exitosamente.');
     }
 
     public function verifyCurrentPassword(int $userId, string $plainPassword): bool
@@ -131,31 +132,32 @@ class UserService
         return password_verify($plainPassword, $user->password);
     }
 
-    public function updateProfile(int $userId, array $data): array
+    public function updateProfile(int $userId, array $data): OperationResult
     {
         if ($userId <= 0) {
-            return ['success' => false, 'message' => 'El ID del usuario no es válido.', 'usuarioCambiado' => false, 'nuevoUsuario' => ''];
+            return OperationResult::fail('El ID del usuario no es válido.');
         }
 
         $existingUser = $this->userRepository->findById($userId);
         if ($existingUser === null) {
-            return ['success' => false, 'message' => 'No se encontró el usuario.', 'usuarioCambiado' => false, 'nuevoUsuario' => ''];
+            return OperationResult::fail('No se encontró el usuario.');
         }
 
         $usuario = trim((string)($data['usuario'] ?? ''));
         $correo  = trim((string)($data['correo'] ?? ''));
 
-        if ($usuario === '') {
-            return ['success' => false, 'message' => 'El usuario es obligatorio.', 'usuarioCambiado' => false, 'nuevoUsuario' => ''];
+        $identityErrors = $this->validateIdentity($usuario, $correo);
+        if (isset($identityErrors['usuario'])) {
+            return OperationResult::fail('El usuario es obligatorio.');
         }
-        if ($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'Debe ingresar un correo válido.', 'usuarioCambiado' => false, 'nuevoUsuario' => ''];
+        if (isset($identityErrors['correo'])) {
+            return OperationResult::fail('Debe ingresar un correo válido.');
         }
         if ($this->userRepository->usernameExistsExcluding($usuario, $userId)) {
-            return ['success' => false, 'message' => 'El nombre de usuario ya está en uso.', 'usuarioCambiado' => false, 'nuevoUsuario' => ''];
+            return OperationResult::fail('El nombre de usuario ya está en uso.');
         }
         if ($this->userRepository->emailExists($correo, $userId)) {
-            return ['success' => false, 'message' => 'El correo electrónico ya está registrado.', 'usuarioCambiado' => false, 'nuevoUsuario' => ''];
+            return OperationResult::fail('El correo electrónico ya está registrado.');
         }
 
         $usuarioCambiado = $usuario !== $existingUser->usuario;
@@ -167,25 +169,28 @@ class UserService
                 'Correo'        => $correo,
             ]);
         } catch (PDOException $exception) {
-            return ['success' => false, 'message' => 'No se pudo actualizar el perfil.', 'usuarioCambiado' => false, 'nuevoUsuario' => ''];
+            return OperationResult::fail('No se pudo actualizar el perfil.');
         }
 
         if (!$updated) {
-            return ['success' => false, 'message' => 'No se pudo actualizar el perfil.', 'usuarioCambiado' => false, 'nuevoUsuario' => ''];
+            return OperationResult::fail('No se pudo actualizar el perfil.');
         }
 
-        return ['success' => true, 'message' => 'Perfil actualizado exitosamente.', 'usuarioCambiado' => $usuarioCambiado, 'nuevoUsuario' => $usuario];
+        return OperationResult::ok('Perfil actualizado exitosamente.', [
+            'usuarioCambiado' => $usuarioCambiado,
+            'nuevoUsuario' => $usuario,
+        ]);
     }
 
-    public function changePassword(int $userId, string $newPassword): array
+    public function changePassword(int $userId, string $newPassword): OperationResult
     {
         if ($userId <= 0) {
-            return ['success' => false, 'message' => 'El ID del usuario no es válido.'];
+            return OperationResult::fail('El ID del usuario no es válido.');
         }
 
         $hash = password_hash($newPassword, PASSWORD_DEFAULT);
         if (!is_string($hash) || $hash === '') {
-            return ['success' => false, 'message' => 'No se pudo procesar la contraseña.'];
+            return OperationResult::fail('No se pudo procesar la contraseña.');
         }
 
         try {
@@ -195,32 +200,39 @@ class UserService
                 $this->userRepository->clearRememberToken($userId);
             }
         } catch (PDOException $exception) {
-            return ['success' => false, 'message' => 'No se pudo cambiar la contraseña.'];
+            return OperationResult::fail('No se pudo cambiar la contraseña.');
         }
 
         if (!$updated) {
-            return ['success' => false, 'message' => 'No se pudo cambiar la contraseña.'];
+            return OperationResult::fail('No se pudo cambiar la contraseña.');
         }
 
-        return ['success' => true, 'message' => 'Contraseña actualizada exitosamente.'];
+        return OperationResult::ok('Contraseña actualizada exitosamente.');
     }
 
-    public function deleteUser($id)
+    public function deleteUser($id): OperationResult
     {
         $userId = (int)$id;
         if ($userId <= 0) {
-            return false;
+            return OperationResult::fail('El ID del usuario no es válido.');
         }
-        return $this->userRepository->deleteById($userId);
+        if (!$this->userRepository->deleteById($userId)) {
+            return OperationResult::fail('No se pudo eliminar el usuario.');
+        }
+        return OperationResult::ok('Usuario eliminado exitosamente.');
     }
 
-    private function validateUserData($data, $isUpdate = false)
+    private function validateUserData(array $data, bool $isUpdate = false): ?string
     {
         $usuario = trim((string)($data['usuario'] ?? ''));
         $password = trim((string)($data['password'] ?? ''));
         $correo = trim((string)($data['correo'] ?? ''));
 
-        if ($usuario === '' || $correo === '') {
+        $identityErrors = $this->validateIdentity($usuario, $correo);
+        if (
+            isset($identityErrors['usuario'])
+            || (isset($identityErrors['correo']) && $identityErrors['correo'] === 'required')
+        ) {
             return 'Debe completar los campos obligatorios del usuario y correo.';
         }
 
@@ -232,10 +244,27 @@ class UserService
             return 'La contraseña debe tener al menos 8 caracteres.';
         }
 
-        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+        if (isset($identityErrors['correo'])) {
             return 'Debe ingresar un correo válido.';
         }
 
         return null;
+    }
+
+    /**
+     * @return array{usuario?: 'required', correo?: 'required'|'invalid'}
+     */
+    private function validateIdentity(string $usuario, string $correo): array
+    {
+        $errors = [];
+        if ($usuario === '') {
+            $errors['usuario'] = 'required';
+        }
+        if ($correo === '') {
+            $errors['correo'] = 'required';
+        } elseif (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            $errors['correo'] = 'invalid';
+        }
+        return $errors;
     }
 }

@@ -10,12 +10,10 @@ class UpdateEmployeeRequestTest extends TestCase
     private function validData(): array
     {
         return [
-            'txtID'           => '5',
             'primernombre'    => 'María',
             'segundonombre'   => '',
             'primerapellido'  => 'García',
             'segundoapellido' => 'Martínez',
-            'idpuesto'        => '2',
             'fechadeingreso'  => '2023-06-01',
         ];
     }
@@ -24,12 +22,10 @@ class UpdateEmployeeRequestTest extends TestCase
     {
         $req = UpdateEmployeeRequest::fromArray($this->validData());
 
-        $this->assertSame(5, $req->id);
         $this->assertSame('María', $req->primerNombre);
         $this->assertNull($req->segundoNombre);
         $this->assertSame('García', $req->primerApellido);
         $this->assertSame('Martínez', $req->segundoApellido);
-        $this->assertSame(2, $req->idPuesto);
         $this->assertSame('2023-06-01', $req->fechaIngreso);
     }
 
@@ -40,18 +36,12 @@ class UpdateEmployeeRequestTest extends TestCase
         $this->assertSame([], $errors);
     }
 
-    public function test_validate_flags_invalid_id_zero(): void
+    public function test_fromArray_does_not_expose_route_id_from_payload(): void
     {
-        $errors = UpdateEmployeeRequest::fromArray(array_merge($this->validData(), ['txtID' => '0']))->validate();
+        $req = UpdateEmployeeRequest::fromArray(array_merge($this->validData(), ['txtID' => '99', 'idpuesto' => '99']));
 
-        $this->assertArrayHasKey('txtID', $errors);
-    }
-
-    public function test_validate_flags_invalid_id_negative(): void
-    {
-        $errors = UpdateEmployeeRequest::fromArray(array_merge($this->validData(), ['txtID' => '-3']))->validate();
-
-        $this->assertArrayHasKey('txtID', $errors);
+        $this->assertFalse(property_exists($req, 'id'));
+        $this->assertFalse(property_exists($req, 'idPuesto'));
     }
 
     public function test_validate_flags_missing_primer_nombre(): void

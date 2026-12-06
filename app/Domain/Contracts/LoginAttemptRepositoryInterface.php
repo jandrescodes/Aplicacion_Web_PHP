@@ -4,7 +4,9 @@ namespace App\Domain\Contracts;
 
 interface LoginAttemptRepositoryInterface
 {
-    public function recordFailure(string $username, string $ip): void;
+    public function recordAttempt(string $username, string $ip): int;
+
+    public function deleteById(int $id): void;
 
     public function countByUsername(string $username, int $windowSeconds): int;
 

@@ -4,8 +4,6 @@ namespace App\Http\Requests;
 
 abstract class Request
 {
-    abstract public static function fromArray(array $data): static;
-
     /** @return array<string,string> field => error message */
     abstract public function validate(): array;
 

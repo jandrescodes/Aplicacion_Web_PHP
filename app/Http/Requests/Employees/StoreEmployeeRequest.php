@@ -11,7 +11,6 @@ class StoreEmployeeRequest extends Request
         public readonly ?string $segundoNombre,
         public readonly string  $primerApellido,
         public readonly string  $segundoApellido,
-        public readonly int     $idPuesto,
         public readonly string  $fechaIngreso
     ) {}
 
@@ -22,7 +21,6 @@ class StoreEmployeeRequest extends Request
             self::nullableStr($data, 'segundonombre'),
             self::str($data, 'primerapellido'),
             self::str($data, 'segundoapellido'),
-            self::int($data, 'idpuesto'),
             self::str($data, 'fechadeingreso')
         );
     }
@@ -38,9 +36,6 @@ class StoreEmployeeRequest extends Request
         }
         if ($this->segundoApellido === '') {
             $errors['segundoapellido'] = 'El segundo apellido es obligatorio.';
-        }
-        if ($this->idPuesto <= 0) {
-            $errors['idpuesto'] = 'Debe seleccionar un puesto válido.';
         }
         if ($this->fechaIngreso === '' || !$this->isValidDate($this->fechaIngreso)) {
             $errors['fechadeingreso'] = 'Debe seleccionar una fecha de ingreso válida.';

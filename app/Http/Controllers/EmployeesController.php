@@ -23,7 +23,6 @@ class EmployeesController extends Controller
 
     public function index(): void
     {
-        $this->requireLogin();
         $lista_tbl_empleados = $this->employeeUseCase->listEmployees();
         $this->renderWithLayout(
             'employees/index.php',
@@ -41,7 +40,6 @@ class EmployeesController extends Controller
 
     public function createForm(): void
     {
-        $this->requireLogin();
         $lista_tbl_puestos = $this->employeeUseCase->listPositions();
         $formAction = 'empleados-crear';
         $mensaje = '';
@@ -60,20 +58,33 @@ class EmployeesController extends Controller
 
     public function create(): void
     {
-        $this->requireLogin();
-        if (!$this->hasValidCsrfToken($_POST)) {
-            Flash::set('Solicitud inválida, recargue la página e intente nuevamente.', 'error');
-            $this->redirect('empleados-crear');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Solicitud inválida, recargue la página e intente nuevamente.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                Flash::set($message, 'error');
+                $this->redirect('empleados-crear');
+            });
+            return;
         }
 
         $req    = StoreEmployeeRequest::fromArray($_POST);
-        $errors = $req->validate();
-        if ($errors !== []) {
-            Flash::set((string)reset($errors), 'error');
+        $positionId = (int)($_POST['idpuesto'] ?? 0);
+        $validationError = $this->firstEmployeeValidationError($req->validate(), $positionId);
+        if ($validationError !== null) {
+            Flash::set($validationError, 'error');
             $this->redirect('empleados-crear');
         }
 
-        $result = $this->employeeUseCase->createEmployee($req, $_FILES, $this->uploadsDirectory, $_SESSION['user_id'] ?? null);
+        $photoUpload = is_array($_FILES['foto'] ?? null) ? $_FILES['foto'] : [];
+        $cvUpload    = is_array($_FILES['CV'] ?? null) ? $_FILES['CV'] : [];
+        $result = $this->employeeUseCase->createEmployee(
+            $req,
+            $positionId,
+            $photoUpload,
+            $cvUpload,
+            $this->uploadsDirectory,
+            $_SESSION['user_id'] ?? null
+        );
         if ($result->success) {
             Flash::set($result->message ?? 'Empleado creado exitosamente.');
             $this->redirect('empleados');
@@ -97,7 +108,6 @@ class EmployeesController extends Controller
 
     public function editForm(): void
     {
-        $this->requireLogin();
         $txtID    = (int)($_GET['txtID'] ?? 0);
         $empleado = $this->employeeUseCase->getEmployee($txtID);
         if ($empleado === null) {
@@ -136,33 +146,53 @@ class EmployeesController extends Controller
 
     public function edit(): void
     {
-        $this->requireLogin();
-        if (!$this->hasValidCsrfToken($_POST)) {
-            Flash::set('Solicitud inválida, recargue la página e intente nuevamente.', 'error');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Solicitud inválida, recargue la página e intente nuevamente.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                Flash::set($message, 'error');
+                $this->redirect('empleados');
+            });
+            return;
+        }
+
+        $employeeId = (int)($_POST['txtID'] ?? 0);
+        if ($employeeId <= 0) {
+            Flash::set('El ID del empleado no es válido.', 'error');
             $this->redirect('empleados');
         }
 
+        $positionId = (int)($_POST['idpuesto'] ?? 0);
         $req    = UpdateEmployeeRequest::fromArray($_POST);
-        $errors = $req->validate();
-        if ($errors !== []) {
-            Flash::set((string)reset($errors), 'error');
+        $validationError = $this->firstEmployeeValidationError($req->validate(), $positionId);
+        if ($validationError !== null) {
+            Flash::set($validationError, 'error');
             $this->redirect('empleados');
         }
 
-        $result = $this->employeeUseCase->updateEmployee($req, $_FILES, $this->uploadsDirectory, $_SESSION['user_id'] ?? null);
+        $photoUpload = is_array($_FILES['foto'] ?? null) ? $_FILES['foto'] : [];
+        $cvUpload    = is_array($_FILES['CV'] ?? null) ? $_FILES['CV'] : [];
+        $result = $this->employeeUseCase->updateEmployee(
+            $employeeId,
+            $req,
+            $positionId,
+            $photoUpload,
+            $cvUpload,
+            $this->uploadsDirectory,
+            $_SESSION['user_id'] ?? null
+        );
         if ($result->success) {
             Flash::set($result->message ?? 'Empleado actualizado exitosamente.');
             $this->redirect('empleados');
         }
 
-        $empleado = $this->employeeUseCase->getEmployee($req->id);
+        $empleado = $this->employeeUseCase->getEmployee($employeeId);
         if ($empleado === null) {
             Flash::set('No se encontró el empleado a editar.', 'error');
             $this->redirect('empleados');
         }
 
         $lista_tbl_puestos = $this->employeeUseCase->listPositions();
-        $txtID             = $req->id;
+        $txtID             = $employeeId;
         $formAction        = 'empleados-editar';
         $mensaje           = $result->message ?? 'No se pudo actualizar el empleado.';
         $primernombre      = $req->primerNombre;
@@ -171,7 +201,7 @@ class EmployeesController extends Controller
         $segundoapellido   = $req->segundoApellido;
         $foto              = (string)($empleado['Foto'] ?? '');
         $cv                = (string)($empleado['CV'] ?? '');
-        $idpuesto          = (string)$req->idPuesto;
+        $idpuesto          = (string)$positionId;
         $fechadeingreso    = $req->fechaIngreso;
 
         $this->renderWithLayout(
@@ -193,7 +223,6 @@ class EmployeesController extends Controller
 
     public function recommendation(): void
     {
-        $this->requireLogin();
         $txtID    = (int)($_GET['txtID'] ?? 0);
         $empleado = $this->employeeUseCase->getEmployeeWithPosition($txtID);
         if ($empleado === null) {
@@ -232,18 +261,15 @@ class EmployeesController extends Controller
 
     public function delete(): void
     {
-        $this->requireLogin();
         $isAjax = $this->isAjaxRequest();
 
-        if (!$this->hasValidCsrfToken($_POST)) {
+        if (!$this->hasValidCsrfToken()) {
             $msg = 'Solicitud inválida, recargue la página e intente nuevamente.';
-            if ($isAjax) {
-                header('Content-Type: application/json');
-                echo json_encode(['success' => false, 'message' => $msg]);
-                exit;
-            }
-            Flash::set($msg, 'error');
-            $this->redirect('empleados');
+            $this->handleInvalidCsrf($msg, function () use ($msg): void {
+                Flash::set($msg, 'error');
+                $this->redirect('empleados');
+            }, $isAjax);
+            return;
         }
 
         $txtID = (int)($_POST['txtID'] ?? 0);
@@ -265,5 +291,20 @@ class EmployeesController extends Controller
 
         Flash::set($message, $success ? 'success' : 'error');
         $this->redirect('empleados');
+    }
+
+    private function firstEmployeeValidationError(array $errors, int $positionId): ?string
+    {
+        foreach (['primernombre', 'primerapellido', 'segundoapellido'] as $field) {
+            if (isset($errors[$field])) {
+                return $errors[$field];
+            }
+        }
+
+        if ($positionId <= 0) {
+            return 'Debe seleccionar un puesto válido.';
+        }
+
+        return $this->firstValidationError($errors);
     }
 }

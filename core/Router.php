@@ -48,6 +48,25 @@ class Router
         return $this;
     }
 
+    /**
+     * @return list<array{method: string, path: string, guard: ?string}>
+     */
+    public function getRouteMetadata(): array
+    {
+        $metadata = [];
+        foreach ($this->routes as $method => $routesForMethod) {
+            foreach ($routesForMethod as $path => $handler) {
+                $metadata[] = [
+                    'method' => $method,
+                    'path' => $path,
+                    'guard' => $handler instanceof GuardedHandler ? $handler->getGuard() : null,
+                ];
+            }
+        }
+
+        return $metadata;
+    }
+
     public function dispatch($requestUri, $scriptName, $requestMethod = null)
     {
         $path = $this->extractPath($requestUri, $scriptName);

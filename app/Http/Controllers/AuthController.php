@@ -39,14 +39,19 @@ class AuthController extends Controller
     {
         $rememberEnabled = $_ENV['REMEMBER_ME_ENABLED'] ?? 'true';
 
-        if (!$this->hasValidCsrfToken($_POST)) {
-            View::render('auth/login.php', [
-                'public_base'     => $this->publicBaseUrl,
-                'formAction'      => 'login',
-                'mensaje'         => 'Solicitud inválida, recargue la página e intente nuevamente.',
-                'csrfToken'       => Security::getCsrfToken(),
-                'rememberEnabled' => $rememberEnabled,
-            ]);
+        if (!$this->hasValidCsrfToken()) {
+            $this->handleInvalidCsrf(
+                'Solicitud inválida, recargue la página e intente nuevamente.',
+                function () use ($rememberEnabled): void {
+                    View::render('auth/login.php', [
+                        'public_base'     => $this->publicBaseUrl,
+                        'formAction'      => 'login',
+                        'mensaje'         => 'Solicitud inválida, recargue la página e intente nuevamente.',
+                        'csrfToken'       => Security::getCsrfToken(),
+                        'rememberEnabled' => $rememberEnabled,
+                    ]);
+                }
+            );
             return;
         }
 
@@ -56,7 +61,7 @@ class AuthController extends Controller
             View::render('auth/login.php', [
                 'public_base'     => $this->publicBaseUrl,
                 'formAction'      => 'login',
-                'mensaje'         => reset($errors),
+                'mensaje'         => $this->firstValidationError($errors) ?? '',
                 'csrfToken'       => Security::getCsrfToken(),
                 'rememberEnabled' => $rememberEnabled,
             ]);
@@ -81,9 +86,13 @@ class AuthController extends Controller
 
     public function logout(): void
     {
-        if (!$this->hasValidCsrfToken($_POST)) {
-            \Core\Flash::set('Solicitud inválida, recargue la página e intente nuevamente.', 'error');
-            $this->redirect('');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Solicitud inválida, recargue la página e intente nuevamente.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                \Core\Flash::set($message, 'error');
+                $this->redirect('');
+            });
+            return;
         }
 
         $this->authUseCase->handleLogout();

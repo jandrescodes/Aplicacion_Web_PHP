@@ -22,13 +22,12 @@ class AuthUseCase
     public function handleLogin(LoginRequest $request): OperationResult
     {
         $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
-        if ($this->throttle->isLocked($request->usuario, $ip)) {
+        if (!$this->throttle->attempt($request->usuario, $ip)) {
             return OperationResult::fail('Demasiados intentos fallidos. Intente nuevamente en unos minutos.');
         }
 
         $user = $this->authService->authenticate($request->usuario, $request->password);
         if ($user === null) {
-            $this->throttle->recordFailure($request->usuario, $ip);
             return OperationResult::fail('El usuario o la contraseña son incorrectos');
         }
 

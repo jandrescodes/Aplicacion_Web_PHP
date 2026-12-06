@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS `tbl-usuarios` (
   `remember_token_expires` DATETIME DEFAULT NULL,
   `is_admin` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`ID`),
+  UNIQUE KEY `Nombreusuario` (`Nombreusuario`),
   UNIQUE KEY `Correo` (`Correo`),
   INDEX `idx_remember_token` (`remember_token`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -54,5 +55,6 @@ CREATE TABLE IF NOT EXISTS `login_attempts` (
   `attempted_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_login_username` (`username`, `attempted_at`),
-  KEY `idx_login_ip` (`ip`, `attempted_at`)
+  KEY `idx_login_ip` (`ip`, `attempted_at`),
+  KEY `idx_login_attempted_at` (`attempted_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

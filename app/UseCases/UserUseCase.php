@@ -37,31 +37,23 @@ class UserUseCase
             'password' => $req->password,
             'correo'   => $req->correo,
         ]);
-        $operationResult = new OperationResult(
-            (bool)($result['success'] ?? false),
-            (string)($result['message'] ?? '')
-        );
-        if ($operationResult->success) {
+        if ($result->success) {
             $this->dispatcher->dispatch(new UserCreated($actorId));
         }
-        return $operationResult;
+        return $result;
     }
 
-    public function updateUser(UpdateUserRequest $req, ?int $actorId = null): OperationResult
+    public function updateUser(int $userId, UpdateUserRequest $req, ?int $actorId = null): OperationResult
     {
-        $result = $this->userService->updateUser($req->id, [
+        $result = $this->userService->updateUser($userId, [
             'usuario'  => $req->usuario,
             'password' => $req->password,
             'correo'   => $req->correo,
         ]);
-        $operationResult = new OperationResult(
-            (bool)($result['success'] ?? false),
-            (string)($result['message'] ?? '')
-        );
-        if ($operationResult->success) {
-            $this->dispatcher->dispatch(new UserUpdated($actorId, $req->id));
+        if ($result->success) {
+            $this->dispatcher->dispatch(new UserUpdated($actorId, $userId));
         }
-        return $operationResult;
+        return $result;
     }
 
     public function deleteUser(int $id, ?int $actorId = null): bool
@@ -71,7 +63,7 @@ class UserUseCase
             return false;
         }
 
-        $deleted = $this->userService->deleteUser($id);
+        $deleted = $this->userService->deleteUser($id)->success;
         if ($deleted) {
             $this->dispatcher->dispatch(new UserDeleted($actorId, $id));
         }

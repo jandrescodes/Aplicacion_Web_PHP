@@ -14,7 +14,6 @@ class StoreEmployeeRequestTest extends TestCase
             'segundonombre'   => 'Carlos',
             'primerapellido'  => 'Pérez',
             'segundoapellido' => 'López',
-            'idpuesto'        => '3',
             'fechadeingreso'  => '2024-01-15',
         ];
     }
@@ -27,7 +26,6 @@ class StoreEmployeeRequestTest extends TestCase
         $this->assertSame('Carlos', $req->segundoNombre);
         $this->assertSame('Pérez', $req->primerApellido);
         $this->assertSame('López', $req->segundoApellido);
-        $this->assertSame(3, $req->idPuesto);
         $this->assertSame('2024-01-15', $req->fechaIngreso);
     }
 
@@ -59,12 +57,11 @@ class StoreEmployeeRequestTest extends TestCase
         $this->assertNull($req->segundoNombre);
     }
 
-    public function test_fromArray_casts_idpuesto_to_int(): void
+    public function test_fromArray_does_not_expose_position_id_from_payload(): void
     {
-        $req = StoreEmployeeRequest::fromArray($this->validData());
+        $req = StoreEmployeeRequest::fromArray(array_merge($this->validData(), ['idpuesto' => '99']));
 
-        $this->assertIsInt($req->idPuesto);
-        $this->assertSame(3, $req->idPuesto);
+        $this->assertFalse(property_exists($req, 'idPuesto'));
     }
 
     public function test_validate_returns_empty_array_when_all_fields_valid(): void
@@ -93,20 +90,6 @@ class StoreEmployeeRequestTest extends TestCase
         $errors = StoreEmployeeRequest::fromArray(array_merge($this->validData(), ['segundoapellido' => '']))->validate();
 
         $this->assertArrayHasKey('segundoapellido', $errors);
-    }
-
-    public function test_validate_flags_idpuesto_zero(): void
-    {
-        $errors = StoreEmployeeRequest::fromArray(array_merge($this->validData(), ['idpuesto' => '0']))->validate();
-
-        $this->assertArrayHasKey('idpuesto', $errors);
-    }
-
-    public function test_validate_flags_idpuesto_negative(): void
-    {
-        $errors = StoreEmployeeRequest::fromArray(array_merge($this->validData(), ['idpuesto' => '-1']))->validate();
-
-        $this->assertArrayHasKey('idpuesto', $errors);
     }
 
     public function test_validate_flags_empty_fecha(): void

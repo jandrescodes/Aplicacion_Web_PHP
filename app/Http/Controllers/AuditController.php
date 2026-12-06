@@ -17,8 +17,6 @@ class AuditController extends Controller
 
     public function index(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
 
         $entries = $this->auditUseCase->listEntries();
 

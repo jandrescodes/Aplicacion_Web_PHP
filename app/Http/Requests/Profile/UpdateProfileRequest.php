@@ -7,7 +7,6 @@ use App\Http\Requests\Request;
 class UpdateProfileRequest extends Request
 {
     public function __construct(
-        public readonly int    $userId,
         public readonly string $usuario,
         public readonly string $correo
     ) {}
@@ -15,16 +14,6 @@ class UpdateProfileRequest extends Request
     public static function fromArray(array $data): static
     {
         return new static(
-            self::int($data, 'userId'),
-            self::str($data, 'usuario'),
-            self::str($data, 'correo')
-        );
-    }
-
-    public static function forUser(int $userId, array $data): static
-    {
-        return new static(
-            $userId,
             self::str($data, 'usuario'),
             self::str($data, 'correo')
         );
@@ -34,9 +23,6 @@ class UpdateProfileRequest extends Request
     {
         $errors = [];
 
-        if ($this->userId <= 0) {
-            $errors['userId'] = 'Sesión de usuario no válida.';
-        }
         if ($this->usuario === '') {
             $errors['usuario'] = 'El usuario es obligatorio.';
         }

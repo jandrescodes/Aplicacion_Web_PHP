@@ -38,6 +38,16 @@ class UserTest extends TestCase
         $this->assertIsInt($user->id);
     }
 
+    public function test_fromRow_normalizes_admin_flag_to_bool(): void
+    {
+        $admin = User::fromRow(array_merge($this->fullRow(), ['is_admin' => '1']));
+        $regular = User::fromRow(array_merge($this->fullRow(), ['is_admin' => '0']));
+
+        $this->assertTrue($admin->isAdmin);
+        $this->assertFalse($regular->isAdmin);
+        $this->assertIsBool($admin->isAdmin);
+    }
+
     public function test_fromRow_returns_null_for_empty_password(): void
     {
         $row = array_merge($this->fullRow(), ['Password' => '']);

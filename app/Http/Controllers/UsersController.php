@@ -20,8 +20,6 @@ class UsersController extends Controller
 
     public function index(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
         $lista_tbl_usuarios = $this->userUseCase->listUsers();
         $this->renderWithLayout(
             'users/index.php',
@@ -39,8 +37,6 @@ class UsersController extends Controller
 
     public function createForm(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
         $formAction = 'usuarios-crear';
         $mensaje = '';
         $this->renderWithLayout(
@@ -58,17 +54,19 @@ class UsersController extends Controller
 
     public function create(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
-        if (!$this->hasValidCsrfToken($_POST)) {
-            Flash::set('Solicitud inválida, recargue la página e intente nuevamente.', 'error');
-            $this->redirect('usuarios-crear');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Solicitud inválida, recargue la página e intente nuevamente.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                Flash::set($message, 'error');
+                $this->redirect('usuarios-crear');
+            });
+            return;
         }
 
         $req    = StoreUserRequest::fromArray($_POST);
         $errors = $req->validate();
         if ($errors !== []) {
-            Flash::set((string)reset($errors), 'error');
+            Flash::set($this->firstValidationError($errors) ?? '', 'error');
             $this->redirect('usuarios-crear');
         }
 
@@ -95,8 +93,6 @@ class UsersController extends Controller
 
     public function editForm(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
         $txtID       = (int)($_GET['txtID'] ?? 0);
         $usuarioData = $this->userUseCase->getUser($txtID);
         if ($usuarioData === null) {
@@ -123,27 +119,35 @@ class UsersController extends Controller
 
     public function edit(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
-        if (!$this->hasValidCsrfToken($_POST)) {
-            Flash::set('Solicitud inválida, recargue la página e intente nuevamente.', 'error');
+        if (!$this->hasValidCsrfToken()) {
+            $message = 'Solicitud inválida, recargue la página e intente nuevamente.';
+            $this->handleInvalidCsrf($message, function () use ($message): void {
+                Flash::set($message, 'error');
+                $this->redirect('usuarios');
+            });
+            return;
+        }
+
+        $userId = (int)($_POST['txtID'] ?? 0);
+        if ($userId <= 0) {
+            Flash::set('El ID del usuario no es válido.', 'error');
             $this->redirect('usuarios');
         }
 
         $req    = UpdateUserRequest::fromArray($_POST);
         $errors = $req->validate();
         if ($errors !== []) {
-            Flash::set((string)reset($errors), 'error');
+            Flash::set($this->firstValidationError($errors) ?? '', 'error');
             $this->redirect('usuarios');
         }
 
-        $result = $this->userUseCase->updateUser($req, $_SESSION['user_id'] ?? null);
+        $result = $this->userUseCase->updateUser($userId, $req, $_SESSION['user_id'] ?? null);
         if ($result->success) {
             Flash::set($result->message ?? 'Usuario actualizado exitosamente.');
             $this->redirect('usuarios');
         }
 
-        $txtID      = $req->id;
+        $txtID      = $userId;
         $formAction = 'usuarios-editar';
         $mensaje    = $result->message ?? 'No se pudo actualizar el usuario.';
         $usuario    = $req->usuario;
@@ -163,19 +167,15 @@ class UsersController extends Controller
 
     public function delete(): void
     {
-        $this->requireLogin();
-        $this->requireAdmin();
         $isAjax = $this->isAjaxRequest();
 
-        if (!$this->hasValidCsrfToken($_POST)) {
+        if (!$this->hasValidCsrfToken()) {
             $msg = 'Solicitud inválida, recargue la página e intente nuevamente.';
-            if ($isAjax) {
-                header('Content-Type: application/json');
-                echo json_encode(['success' => false, 'message' => $msg]);
-                exit;
-            }
-            Flash::set($msg, 'error');
-            $this->redirect('usuarios');
+            $this->handleInvalidCsrf($msg, function () use ($msg): void {
+                Flash::set($msg, 'error');
+                $this->redirect('usuarios');
+            }, $isAjax);
+            return;
         }
 
         $txtID = (int)($_POST['txtID'] ?? 0);

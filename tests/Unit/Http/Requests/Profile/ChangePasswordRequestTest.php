@@ -16,51 +16,44 @@ class ChangePasswordRequestTest extends TestCase
         ];
     }
 
-    public function test_forUser_assigns_session_user_id_not_from_post(): void
+    public function test_fromArray_does_not_expose_user_id_from_payload(): void
     {
-        $req = ChangePasswordRequest::forUser(5, array_merge($this->valid(), ['userId' => 99]));
+        $req = ChangePasswordRequest::fromArray(array_merge($this->valid(), ['userId' => 99]));
 
-        $this->assertSame(5, $req->userId);
+        $this->assertFalse(property_exists($req, 'userId'));
     }
 
     public function test_validate_passes_with_valid_data(): void
     {
-        $errors = ChangePasswordRequest::forUser(1, $this->valid())->validate();
+        $errors = ChangePasswordRequest::fromArray($this->valid())->validate();
 
         $this->assertEmpty($errors);
     }
 
-    public function test_validate_fails_when_user_id_is_zero(): void
-    {
-        $errors = ChangePasswordRequest::forUser(0, $this->valid())->validate();
-
-        $this->assertArrayHasKey('userId', $errors);
-    }
-
     public function test_validate_fails_when_current_password_empty(): void
     {
-        $errors = ChangePasswordRequest::forUser(1, array_merge($this->valid(), ['currentPassword' => '']))->validate();
+        $errors = ChangePasswordRequest::fromArray(array_merge($this->valid(), ['currentPassword' => '']))->validate();
 
         $this->assertArrayHasKey('currentPassword', $errors);
     }
 
     public function test_validate_fails_when_new_password_empty(): void
     {
-        $errors = ChangePasswordRequest::forUser(1, array_merge($this->valid(), ['newPassword' => '', 'confirmNewPassword' => '']))->validate();
+        $errors = ChangePasswordRequest::fromArray(array_merge($this->valid(), ['newPassword' => '', 'confirmNewPassword' => '']))->validate();
 
         $this->assertArrayHasKey('newPassword', $errors);
     }
 
     public function test_validate_fails_when_new_password_too_short(): void
     {
-        $errors = ChangePasswordRequest::forUser(1, array_merge($this->valid(), ['newPassword' => '1234567', 'confirmNewPassword' => '1234567']))->validate();
+        $errors = ChangePasswordRequest::fromArray(array_merge($this->valid(), ['newPassword' => '1234567', 'confirmNewPassword' => '1234567']))->validate();
 
         $this->assertArrayHasKey('newPassword', $errors);
     }
 
     public function test_validate_fails_when_passwords_do_not_match(): void
     {
-        $errors = ChangePasswordRequest::forUser(1, array_merge($this->valid(), ['confirmNewPassword' => 'diferente1']))->validate();
+        $errors = ChangePasswordRequest::fromArray(array_merge($this->valid(), ['confirmNewPassword' => 'diferente1']))->validate();
 
         $this->assertArrayHasKey('confirmNewPassword', $errors);
     }

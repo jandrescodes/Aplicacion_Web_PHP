@@ -7,7 +7,6 @@ use App\Http\Requests\Request;
 class ChangePasswordRequest extends Request
 {
     public function __construct(
-        public readonly int    $userId,
         public readonly string $currentPassword,
         public readonly string $newPassword,
         public readonly string $confirmNewPassword
@@ -16,17 +15,6 @@ class ChangePasswordRequest extends Request
     public static function fromArray(array $data): static
     {
         return new static(
-            self::int($data, 'userId'),
-            self::str($data, 'currentPassword'),
-            self::str($data, 'newPassword'),
-            self::str($data, 'confirmNewPassword')
-        );
-    }
-
-    public static function forUser(int $userId, array $data): static
-    {
-        return new static(
-            $userId,
             self::str($data, 'currentPassword'),
             self::str($data, 'newPassword'),
             self::str($data, 'confirmNewPassword')
@@ -37,9 +25,6 @@ class ChangePasswordRequest extends Request
     {
         $errors = [];
 
-        if ($this->userId <= 0) {
-            $errors['userId'] = 'Sesión de usuario no válida.';
-        }
         if ($this->currentPassword === '') {
             $errors['currentPassword'] = 'Debe ingresar su contraseña actual.';
         }

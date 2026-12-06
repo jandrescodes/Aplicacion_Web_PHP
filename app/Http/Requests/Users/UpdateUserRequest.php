@@ -7,7 +7,6 @@ use App\Http\Requests\Request;
 class UpdateUserRequest extends Request
 {
     public function __construct(
-        public readonly int    $id,
         public readonly string $usuario,
         public readonly string $password,
         public readonly string $correo
@@ -16,7 +15,6 @@ class UpdateUserRequest extends Request
     public static function fromArray(array $data): static
     {
         return new static(
-            self::int($data, 'txtID'),
             self::str($data, 'usuario'),
             self::str($data, 'password'),
             self::str($data, 'correo')
@@ -26,9 +24,6 @@ class UpdateUserRequest extends Request
     public function validate(): array
     {
         $errors = [];
-        if ($this->id <= 0) {
-            $errors['txtID'] = 'El ID del usuario no es válido.';
-        }
         if ($this->usuario === '') {
             $errors['usuario'] = 'El usuario es obligatorio.';
         }

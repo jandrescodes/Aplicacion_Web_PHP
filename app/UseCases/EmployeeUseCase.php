@@ -43,51 +43,58 @@ class EmployeeUseCase
         return $employee?->toArray();
     }
 
-    public function createEmployee(StoreEmployeeRequest $req, array $files, string $baseDirectory, ?int $actorId = null): OperationResult
+    public function createEmployee(
+        StoreEmployeeRequest $req,
+        int $positionId,
+        array $photoUpload,
+        array $cvUpload,
+        string $baseDirectory,
+        ?int $actorId = null
+    ): OperationResult
     {
         $result = $this->employeeService->createEmployee([
             'primernombre'    => $req->primerNombre,
             'segundonombre'   => $req->segundoNombre,
             'primerapellido'  => $req->primerApellido,
             'segundoapellido' => $req->segundoApellido,
-            'idpuesto'        => $req->idPuesto,
+            'idpuesto'        => $positionId,
             'fechadeingreso'  => $req->fechaIngreso,
-        ], $files, $baseDirectory);
+        ], ['foto' => $photoUpload, 'CV' => $cvUpload], $baseDirectory);
 
-        $operationResult = new OperationResult(
-            (bool)($result['success'] ?? false),
-            (string)($result['message'] ?? '')
-        );
-        if ($operationResult->success) {
+        if ($result->success) {
             $this->dispatcher->dispatch(new EmployeeCreated($actorId));
         }
-        return $operationResult;
+        return $result;
     }
 
-    public function updateEmployee(UpdateEmployeeRequest $req, array $files, string $baseDirectory, ?int $actorId = null): OperationResult
+    public function updateEmployee(
+        int $employeeId,
+        UpdateEmployeeRequest $req,
+        int $positionId,
+        array $photoUpload,
+        array $cvUpload,
+        string $baseDirectory,
+        ?int $actorId = null
+    ): OperationResult
     {
-        $result = $this->employeeService->updateEmployee($req->id, [
+        $result = $this->employeeService->updateEmployee($employeeId, [
             'primernombre'    => $req->primerNombre,
             'segundonombre'   => $req->segundoNombre,
             'primerapellido'  => $req->primerApellido,
             'segundoapellido' => $req->segundoApellido,
-            'idpuesto'        => $req->idPuesto,
+            'idpuesto'        => $positionId,
             'fechadeingreso'  => $req->fechaIngreso,
-        ], $files, $baseDirectory);
+        ], ['foto' => $photoUpload, 'CV' => $cvUpload], $baseDirectory);
 
-        $operationResult = new OperationResult(
-            (bool)($result['success'] ?? false),
-            (string)($result['message'] ?? '')
-        );
-        if ($operationResult->success) {
-            $this->dispatcher->dispatch(new EmployeeUpdated($actorId, $req->id));
+        if ($result->success) {
+            $this->dispatcher->dispatch(new EmployeeUpdated($actorId, $employeeId));
         }
-        return $operationResult;
+        return $result;
     }
 
     public function deleteEmployee(int $id, string $baseDirectory, ?int $actorId = null): bool
     {
-        $deleted = $this->employeeService->deleteEmployee($id, $baseDirectory);
+        $deleted = $this->employeeService->deleteEmployee($id, $baseDirectory)->success;
         if ($deleted) {
             $this->dispatcher->dispatch(new EmployeeDeleted($actorId, $id));
         }

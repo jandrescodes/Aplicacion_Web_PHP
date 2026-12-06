@@ -83,7 +83,7 @@ class PositionUseCaseTest extends TestCase
         $this->service->expects($this->once())
             ->method('createPosition')
             ->with(['nombredelpuesto' => 'Director'])
-            ->willReturn(['success' => true, 'message' => 'Puesto creado exitosamente.']);
+            ->willReturn(OperationResult::ok('Puesto creado exitosamente.'));
 
         $result = $this->useCase->createPosition($req);
 
@@ -95,7 +95,7 @@ class PositionUseCaseTest extends TestCase
     {
         $req = StorePositionRequest::fromArray(['nombredelpuesto' => 'Director']);
         $this->service->method('createPosition')
-            ->willReturn(['success' => false, 'message' => 'No se pudo crear el puesto.']);
+            ->willReturn(OperationResult::fail('No se pudo crear el puesto.'));
 
         $result = $this->useCase->createPosition($req);
 
@@ -107,14 +107,14 @@ class PositionUseCaseTest extends TestCase
 
     public function test_updatePosition_passes_id_and_nombre_to_service(): void
     {
-        $req = UpdatePositionRequest::fromArray(['txtID' => '4', 'nombredelpuesto' => 'Supervisor']);
+        $req = UpdatePositionRequest::fromArray(['nombredelpuesto' => 'Supervisor']);
 
         $this->service->expects($this->once())
             ->method('updatePosition')
             ->with(4, ['nombredelpuesto' => 'Supervisor'])
-            ->willReturn(['success' => true, 'message' => 'Puesto actualizado exitosamente.']);
+            ->willReturn(OperationResult::ok('Puesto actualizado exitosamente.'));
 
-        $result = $this->useCase->updatePosition($req);
+        $result = $this->useCase->updatePosition(4, $req);
 
         $this->assertTrue($result->success);
         $this->assertSame('Puesto actualizado exitosamente.', $result->message);
@@ -122,11 +122,11 @@ class PositionUseCaseTest extends TestCase
 
     public function test_updatePosition_wraps_service_failure_in_OperationResult(): void
     {
-        $req = UpdatePositionRequest::fromArray(['txtID' => '4', 'nombredelpuesto' => 'Supervisor']);
+        $req = UpdatePositionRequest::fromArray(['nombredelpuesto' => 'Supervisor']);
         $this->service->method('updatePosition')
-            ->willReturn(['success' => false, 'message' => 'No se encontró el puesto a editar.']);
+            ->willReturn(OperationResult::fail('No se encontró el puesto a editar.'));
 
-        $result = $this->useCase->updatePosition($req);
+        $result = $this->useCase->updatePosition(4, $req);
 
         $this->assertFalse($result->success);
     }
@@ -135,14 +135,14 @@ class PositionUseCaseTest extends TestCase
 
     public function test_deletePosition_delegates_to_service_and_returns_true(): void
     {
-        $this->service->expects($this->once())->method('deletePosition')->with(5)->willReturn(true);
+        $this->service->expects($this->once())->method('deletePosition')->with(5)->willReturn(OperationResult::ok(''));
 
         $this->assertTrue($this->useCase->deletePosition(5));
     }
 
     public function test_deletePosition_returns_false_when_service_returns_false(): void
     {
-        $this->service->method('deletePosition')->willReturn(false);
+        $this->service->method('deletePosition')->willReturn(OperationResult::fail(''));
 
         $this->assertFalse($this->useCase->deletePosition(99));
     }
@@ -151,7 +151,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_createPosition_dispatches_PositionCreated_on_success(): void
     {
-        $this->service->method('createPosition')->willReturn(['success' => true, 'message' => '']);
+        $this->service->method('createPosition')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
                 fn($e) => $e instanceof PositionCreated && $e->actorId === 7 && $e->entityId === null
@@ -163,7 +163,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_createPosition_does_not_dispatch_on_failure(): void
     {
-        $this->service->method('createPosition')->willReturn(['success' => false, 'message' => '']);
+        $this->service->method('createPosition')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
         $req = StorePositionRequest::fromArray(['nombredelpuesto' => 'Director']);
@@ -172,19 +172,28 @@ class PositionUseCaseTest extends TestCase
 
     public function test_updatePosition_dispatches_PositionUpdated_on_success(): void
     {
-        $this->service->method('updatePosition')->willReturn(['success' => true, 'message' => '']);
+        $this->service->method('updatePosition')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
                 fn($e) => $e instanceof PositionUpdated && $e->actorId === 7 && $e->entityId === 4
             ));
 
-        $req = UpdatePositionRequest::fromArray(['txtID' => '4', 'nombredelpuesto' => 'Supervisor']);
-        $this->useCase->updatePosition($req, 7);
+        $req = UpdatePositionRequest::fromArray(['nombredelpuesto' => 'Supervisor']);
+        $this->useCase->updatePosition(4, $req, 7);
+    }
+
+    public function test_updatePosition_does_not_dispatch_on_failure(): void
+    {
+        $this->service->method('updatePosition')->willReturn(OperationResult::fail(''));
+        $this->dispatcher->expects($this->never())->method('dispatch');
+
+        $req = UpdatePositionRequest::fromArray(['nombredelpuesto' => 'Supervisor']);
+        $this->useCase->updatePosition(4, $req, 7);
     }
 
     public function test_deletePosition_dispatches_PositionDeleted_on_success(): void
     {
-        $this->service->method('deletePosition')->willReturn(true);
+        $this->service->method('deletePosition')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
                 fn($e) => $e instanceof PositionDeleted && $e->actorId === 7 && $e->entityId === 5
@@ -195,7 +204,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_deletePosition_does_not_dispatch_on_failure(): void
     {
-        $this->service->method('deletePosition')->willReturn(false);
+        $this->service->method('deletePosition')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
         $this->useCase->deletePosition(5, 7);

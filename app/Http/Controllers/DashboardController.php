@@ -17,7 +17,6 @@ class DashboardController extends Controller
 
     public function index(): void
     {
-        $this->requireLogin();
         $metrics = $this->dashboardUseCase->getMetrics();
         if (empty($_SESSION['is_admin'])) {
             unset($metrics['total_usuarios']);

@@ -11,11 +11,6 @@ class HomeController extends Controller
         parent::__construct($authMiddleware);
     }
 
-    public function index(): void
-    {
-        $this->redirect('');
-    }
-
     public function alias(): void
     {
         $this->redirect('');
