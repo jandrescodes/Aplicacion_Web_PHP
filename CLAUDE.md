@@ -34,27 +34,27 @@ This is a custom PHP MVC framework using Composer PSR-4 autoloading (no manual `
 **Request lifecycle:**
 
 1. `public/index.php` — front controller; loads `vendor/autoload.php`, initializes `vlucas/phpdotenv` (validates required env vars), builds `Config\AppLogger` (Monolog), builds `Core\Container`, registers bindings from `config/container.php`, dispatches
-2. `routes/web.php` — resolves all 5 HTTP controllers via `$container->resolve(XController::class)` and maps all routes
+2. `routes/web.php` — resolves all HTTP controllers via `$container->resolve(XController::class)`, maps routes, and assigns explicit `public`, `auth`, or `admin` guard metadata
 3. `core/Router.php` — matches URI to handler; also serves static files from `public/`
 
 **Layer responsibilities:**
 
-| Layer          | Path                                | Role                                                                                                |
-| -------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------- |
-| HTTP           | `app/Http/Controllers/`             | One controller per module; validates CSRF, builds Request DTOs, calls UseCases, renders views       |
-| HTTP           | `app/Http/Requests/`                | Typed DTOs built from `$_POST`; `fromArray()` + `validate()` — `$_POST` never crosses this boundary |
-| Application    | `app/UseCases/`                     | Orchestrates domain logic; receives typed Requests, returns `OperationResult`; no HTTP awareness    |
-| Application    | `app/UseCases/DTOs/`                | `OperationResult` — typed result replacing `['success' => bool, 'message' => string]` arrays        |
-| Domain         | `app/Domain/Models/`                | POPOs (`Employee`, `Position`, `User`); `fromRow(array): self` + `toArray(): array`                 |
-| Domain         | `app/Domain/Contracts/`             | Repository interfaces (`EmployeeRepositoryInterface`, etc.)                                         |
-| Domain         | `app/Services/`                     | Business logic; depends on repository interfaces, not concrete classes                              |
-| Infrastructure | `app/Repositories/`                 | PDO queries; implement the repository contracts                                                     |
-| Infrastructure | `app/Infrastructure/`               | `EmployeeFileStorage` — file upload and deletion                                                    |
-| Infrastructure | `config/Database.php`               | PDO singleton (`Config\Database::getConnection()`); reads from `$_ENV`                              |
-| Infrastructure | `config/AppLogger.php`              | Monolog singleton (`Config\AppLogger::getInstance()`); logs to `storage/logs/app.log`               |
-| Cross-cutting  | `core/Container.php`                | Lightweight DI container; resolves dependencies via `ReflectionClass`; used only in bootstrap       |
-| Cross-cutting  | `core/`                             | `Router`, `View`, `Flash`, `Security`, `ErrorPage`                                                  |
-| Cross-cutting  | `app/Middleware/AuthMiddleware.php` | Checks `$_SESSION['logueado']`, falls back to `AuthUseCase::handleRememberLogin()`                  |
+| Layer          | Path                                | Role                                                                                                                           |
+| -------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| HTTP           | `app/Http/Controllers/`             | One controller per module; validates CSRF, builds Request DTOs, calls UseCases, renders views                                  |
+| HTTP           | `app/Http/Requests/`                | Typed DTOs built from submitted `$_POST` fields; `fromArray()` + `validate()` — route/session IDs and `$_FILES` stay at the controller boundary |
+| Application    | `app/UseCases/`                     | Orchestrates domain logic; receives typed Requests and explicit IDs/files, returns `OperationResult`; no HTTP awareness |
+| Application    | `app/UseCases/DTOs/`                | `OperationResult` — typed result shared by UseCases and mutation Services                           |
+| Domain         | `app/Domain/Models/`                | POPOs (`Employee`, `Position`, `User`); `fromRow(array): self` + `toArray(): array`                                            |
+| Domain         | `app/Domain/Contracts/`             | Repository interfaces (`EmployeeRepositoryInterface`, etc.)                                                                    |
+| Domain         | `app/Services/`                     | Business logic over repository contracts; mutation methods return `OperationResult`                                           |
+| Infrastructure | `app/Repositories/`                 | PDO queries; implement the repository contracts                                                                                |
+| Infrastructure | `app/Infrastructure/`               | `EmployeeFileStorage` — file upload and deletion                                                                               |
+| Infrastructure | `config/Database.php`               | PDO singleton (`Config\Database::getConnection()`); reads from `$_ENV`                                                         |
+| Infrastructure | `config/AppLogger.php`              | Monolog singleton (`Config\AppLogger::getInstance()`); logs to `storage/logs/app.log`                                          |
+| Cross-cutting  | `core/Container.php`                | Lightweight DI container; resolves dependencies via `ReflectionClass`; used only in bootstrap                                  |
+| Cross-cutting  | `core/`                             | `Router`, `View`, `Flash`, `Security`, `ErrorPage`                                                                             |
+| Cross-cutting  | `app/Middleware/AuthMiddleware.php` | Checks `$_SESSION['logueado']`, falls back to `AuthUseCase::handleRememberLogin()`                                             |
 
 **Environment variables:**
 `vlucas/phpdotenv` loads `.env` in `public/index.php` before anything else. It validates that `APP_URL`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` are present, and checks types for `REMEMBER_ME_ENABLED` (boolean) and `REMEMBER_ME_LIFETIME` (integer). All code reads env vars directly from `$_ENV['KEY']`.
@@ -69,12 +69,14 @@ This is a custom PHP MVC framework using Composer PSR-4 autoloading (no manual `
 
 ```
 Controller POST method:
-  1. hasValidCsrfToken($_POST)        — CSRF check
+  1. hasValidCsrfToken()              — CSRF check (form field or AJAX header)
   2. XxxRequest::fromArray($_POST)    — build typed DTO
   3. $req->validate()                 — validate; Flash + redirect on errors
-  4. $useCase->action($req)           — pass DTO to UseCase
+  4. $useCase->action($id, $req)      — pass target/session IDs separately
   5. check OperationResult->success   — render or redirect
 ```
+
+Request DTOs contain submitted scalar fields only. Target record IDs and employee position IDs come from the controller and are explicit UseCase arguments; profile user IDs come from the session and are explicit arguments. Employee upload arrays are extracted by the controller from `$_FILES` and passed as named file arguments, never as the superglobal.
 
 **Rendering:**
 `Controller::renderWithLayout()` delegates to `Core\View::renderWithLayout()`, which wraps views with `resources/views/layout/{header,module_header,footer}.php`. Page metadata (title, breadcrumbs, icon) is built via `pageHeaderData()` and `moduleBreadcrumbs()` on the base `Controller`.
@@ -88,6 +90,8 @@ Controller POST method:
 - **Forms**: include a hidden `csrf_token` field; use `Security::getCsrfToken()` to generate it
 - **AJAX**: read the token from the `<meta name="csrf-token">` tag in the layout and send it as `X-CSRF-Token` header; validate server-side with `Security::isValidCsrfToken()`
 - All mutating routes validate CSRF before processing; comparison uses `hash_equals()`
+
+**Route guards:** application routes use generic `Core\GuardedHandler` wrappers in `routes/web.php`. `auth` routes require a logged-in user; `admin` routes require login before checking the admin role; `public` routes remain unguarded. `Core\Router` only invokes callable handlers and exposes guard metadata for route tests, without depending on application controllers.
 
 **Remember Me (cookie persistence):**
 
@@ -107,7 +111,7 @@ Controller POST method:
 - `UserService` always calls `password_hash()` on create and update
 - The seeder (`database/seeders.sql`) stores bcrypt hashes; comments above the INSERT lines show the plain-text values for local dev reference
 
-**Login throttle:** `AuthUseCase::handleLogin()` asks `LoginThrottleService::isLocked()` before verifying credentials; a failure is recorded with `recordFailure()` and a success clears that username (`reset()`). Limits: 5 failures per typed username (trim + lowercase, 255 chars) and 20 per `$_SERVER['REMOTE_ADDR']` within 900 s, stored in `login_attempts` (`LoginAttemptRepository`, bound to `LoginAttemptRepositoryInterface` in `config/container.php`). Every recorded failure purges rows older than the window. `X-Forwarded-For` is deliberately not trusted. Trade-off: anyone can lock a known username for the window; behind a TLS-terminating proxy all clients share one IP bucket.
+**Login throttle:** `AuthUseCase::handleLogin()` calls `LoginThrottleService::attempt()` before verifying credentials: it records the attempt first, counts including it, and deletes the row again if the limit is exceeded; a success clears that username (`reset()`). Record-then-count is what keeps parallel requests from all passing the check before any of them leaves a row. Limits: 5 failures per typed username (trim + lowercase, 255 chars) and 20 per `$_SERVER['REMOTE_ADDR']` within 900 s, stored in `login_attempts` (`LoginAttemptRepository`, bound to `LoginAttemptRepositoryInterface` in `config/container.php`). Every attempt purges rows older than the window. `X-Forwarded-For` is deliberately not trusted. Trade-off: anyone can lock a known username for the window; behind a TLS-terminating proxy all clients share one IP bucket.
 
 **Security headers:** `Security::sendSecurityHeaders()` sends `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` restricting geolocation/microphone/camera, a partial `Content-Security-Policy` (`base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'`, no `script-src` because views use inline `onclick`) and `Strict-Transport-Security` only when `$_SERVER['HTTPS']` is set. `Security::startSession()` applies `SESSION_LIFETIME` (minutes) as `session.gc_maxlifetime`; there is no idle or absolute timeout check.
 
@@ -126,16 +130,17 @@ Controller POST method:
 ## Testing
 
 - **Framework**: `phpunit/phpunit` ^10.5 (devDependency vía Composer).
-- **Correr tests**: `composer test` (todos) · `composer test:unit` (solo Unit).
+- **Correr tests**: `composer test` and `composer test:unit` (both run the configured Unit suite; there is no Integration suite).
+- **Static analysis**: `composer analyse` runs PHPStan level 5 with `phpstan-baseline.neon`; baseline new legacy findings only after fixing actionable issues.
 - **Estructura**: `tests/Unit/` con subdirectorios por capa — `Domain/Models/`, `Http/Requests/`, `Services/`, `UseCases/`, `UseCases/DTOs/`.
 - **Estrategia por capa**:
   - Domain Models y Request DTOs → unit puro, sin mocks.
-  - Services → unit con `$this->createMock(XxxRepositoryInterface::class)` y `createMock(EmployeeFileStorage::class)`.
+  - Services → unit con `$this->createMock(XxxRepositoryInterface::class)`; file-cleanup tests use `EmployeeFileStorage` against isolated temporary directories.
   - UseCases → unit con mock del Service correspondiente.
   - Controllers y `AuthUseCase` → **no se testean** (acoplamiento a `$_SESSION`, `Security`, HTTP).
 - **`AuthUseCase` excluido**: depende de `Security::startSession()`, `session_regenerate_id()` y `$_SESSION` directamente — no se puede aislar sin refactor.
 - **Namespace de tests**: `Tests\` mapeado a `tests/` en `autoload-dev` del `composer.json`.
-- **CI**: `.github/workflows/tests.yml` corre la suite en PHP 8.2 y 8.3 en cada push/PR a `master`.
+- **CI**: `.github/workflows/tests.yml` corre la suite en PHP 8.2 y 8.3 en cada push/PR a `master`; GitHub Actions are pinned to commit SHAs and Dependabot updates Composer/GitHub Actions weekly.
 
 ## Frontend
 
@@ -189,11 +194,11 @@ Controller POST method:
 
 ## Database
 
-Tables: `tbl-puestos`, `tbl-empleados`, `tbl-usuarios` (note hyphen in table names — always quote them in SQL). `tbl-usuarios` has extra columns: `remember_token`, `remember_token_expires` (remember-me), and `is_admin TINYINT(1) NOT NULL DEFAULT 0` (role-based authorization).
+Tables: `tbl-puestos`, `tbl-empleados`, `tbl-usuarios` (note hyphen in table names — always quote them in SQL). `tbl-usuarios` has extra columns: `remember_token`, `remember_token_expires` (remember-me), and `is_admin TINYINT(1) NOT NULL DEFAULT 0` (role-based authorization). Usernames and emails are unique.
 
-**Admin authorization:** all six `PositionsController` routes (list, create, edit, delete) call `requireAdmin()` after `requireLogin()`, like `UsersController` and `AuditController`; the navbar and the dashboard hide the Puestos link from non-admins. `UserUseCase::deleteUser()` refuses to delete the acting admin. `Controller::requireAdmin()` checks `$_SESSION['is_admin']`, which is set from `$user->isAdmin` on login (`AuthUseCase`). Do not use username string comparison for access control. `Controller::renderWithLayout()` always passes `isAdmin` (bool) to every view via the layout data — the navbar uses `!empty($isAdmin)` to show the Users menu, never the username string.
+**Admin authorization:** route registrations declare `public`, `auth`, or `admin` guards in `routes/web.php`; the Router enforces them before dispatch. `admin` includes the login check before the role check. Positions, users and audit require admin; employees, dashboard and profile require login. The route-table test iterates all registered routes to detect missing/wrong guards. `UserUseCase::deleteUser()` refuses to delete the acting admin. `is_admin` is normalized to a boolean in the `User` model; do not use username string comparison for access control. `Controller::renderWithLayout()` passes `isAdmin` (bool) to every view.
 
-`login_attempts` (`id`, `username`, `ip`, `attempted_at`, indexes on `(username, attempted_at)` and `(ip, attempted_at)`) backs the login throttle; it is not an entity of the audit log.
+`login_attempts` (`id`, `username`, `ip`, `attempted_at`, indexes on `(username, attempted_at)`, `(ip, attempted_at)`, and `attempted_at`) backs the login throttle; the timestamp-only index supports purging old rows. It is not an entity of the audit log. Username/email existence checks use `EXISTS`; employee queries select the columns needed by the model, and position-name ordering uses `ID` as a stable tie-breaker.
 
 **No migration runner:** schema changes require two steps — update `database/schema.sql` AND apply directly:
 
@@ -201,7 +206,7 @@ Tables: `tbl-puestos`, `tbl-empleados`, `tbl-usuarios` (note hyphen in table nam
 mysql -u root -proot -h 127.0.0.1 app -e "ALTER TABLE ..."
 ```
 
-File uploads land in `public/storage/uploads/` under a random name (`bin2hex(random_bytes(16))` + the lowercased, allowlisted extension; the client's filename is never kept). `EmployeeFileStorage::deleteFileIfExists()` ignores values containing `..` and only unlinks files whose `realpath` is inside the uploads directory. Default assets (`user-default.jpg`, `cv_default.pdf`) live there too. Never pass these to `deleteFileIfExists()` — `EmployeeService` guards against this with an explicit `$defaultFiles` check.
+File uploads land in `public/storage/uploads/` under a random name (`bin2hex(random_bytes(16))` + the lowercased, allowlisted extension; the client's filename is never kept), with a 10 MB maximum per file. Directories use `0775`, never `0777`. New uploads are cleaned if create/update fails; replaced or deleted files are removed only after the corresponding database operation succeeds. `EmployeeFileStorage::deleteFileIfExists()` ignores values containing `..` and only unlinks files whose `realpath` is inside the uploads directory. Default assets (`user-default.jpg`, `cv_default.pdf`) live there too. Never pass these to `deleteFileIfExists()` — `EmployeeService` guards against this with an explicit `$defaultFiles` check.
 
 ## User profile
 

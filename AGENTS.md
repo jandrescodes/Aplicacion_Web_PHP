@@ -8,10 +8,11 @@ Apache + MySQL at `http://localhost/Aplicacion_Web_PHP/public/`.
 ## Commands (run in project root)
 
 - Start/stop server: `sudo /opt/lampp/lampp start` / `... stop`
-- Tests: `composer test:unit` (only suite that exists — CI runs `vendor/bin/phpunit --testsuite Unit`)
+- Tests: `composer test` or `composer test:unit` (both run the Unit suite; CI runs `vendor/bin/phpunit --testsuite Unit`)
+- Static analysis: `composer analyse` (PHPStan level 5 with `phpstan-baseline.neon`)
 - Regenerate autoload after adding classes: `composer dump-autoload`
 - Import schema/seed: `mysql -u root -proot -h 127.0.0.1 your_db < database/schema.sql` (then `seeders.sql`)
-- Schema changes: edit `database/schema.sql` **AND** apply via `ALTER TABLE` directly (no migration runner). Existing databases need `login_attempts` (see `schema.sql`)
+- Schema changes: edit `database/schema.sql` **AND** apply via `ALTER TABLE` directly (no migration runner). Existing databases need the username unique key and login-attempt purge index from the schema; check for duplicate usernames before adding the unique key.
 - Server/PHP errors: `/opt/lampp/logs/error_log`; app logs: `storage/logs/app.log`
 - PHPUnit is a Composer devDependency → must run through `vendor/bin`, not a global binary
 
@@ -19,7 +20,7 @@ Apache + MySQL at `http://localhost/Aplicacion_Web_PHP/public/`.
 
 - **No manual `require_once`** — Composer PSR-4: `App\`→`app/`, `Core\`→`core/`, `Config\`→`config/`, `Tests\`→`tests/`
 - Request flow: `public/index.php` (dotenv → Monolog → Container → dispatch) → `routes/web.php` → controllers → UseCases → Services → Repositories (PDO)
-- Controller POST pattern is rigid: CSRF check → build typed `*Request` DTO → `validate()` → UseCase → check `OperationResult->success`
+- Controller POST pattern is rigid: CSRF check → build typed `*Request` DTO from submitted scalar fields → `validate()` → pass route/session IDs and file fields separately to the UseCase → check `OperationResult->success`
 - **Do not** inject `$_SESSION`/`$_POST` into UseCases/Services/Domain; HTTP concerns stay in controllers/Requests
 - DI Container is **bootstrap-only** (`public/index.php`, `routes/web.php`); domain/application layers are wired by constructor, not the container
 
@@ -29,15 +30,15 @@ Apache + MySQL at `http://localhost/Aplicacion_Web_PHP/public/`.
 - **No dark theme in this project** — keep inputs/cards light. CSS has two eras in one file (`public/css/style.css`): login(`#tarjeta` et al.) and Bootstrap dashboard blocks
 - **Auth**: passwords bcrypt via `password_hash()`; `AuthService::authenticate()` auto-migrates legacy plaintext—do not add migration logic
 - **Remember me**: cookie `{userId}:{plainToken}`, plain token never stored (sha256 in DB); rotation + sliding expiry are intentional—do not "fix". The token **is revoked** (`clearRememberToken`) on any password change (own profile or admin edit) and on logout; `findByIdWithRememberToken` must keep selecting `is_admin` or admins lose the role after a cookie login
-- **Login throttle**: `LoginThrottleService` (table `login_attempts`) blocks after 5 failures per typed username or 20 per `REMOTE_ADDR` within 900 s, checked before verifying the password. Accepted trade-off: someone can lock a known username for the window. Don't read `X-Forwarded-For`; behind a TLS proxy the per-IP bucket collapses
+- **Login throttle**: `LoginThrottleService` (table `login_attempts`) blocks after 5 failures per typed username or 20 per `REMOTE_ADDR` within 900 s, checked before verifying the password. `attempt()` records the attempt first and counts including it (never check-then-record: parallel requests would all pass); a rejected attempt deletes its own row. Accepted trade-off: someone can lock a known username for the window. Don't read `X-Forwarded-For`; behind a TLS proxy the per-IP bucket collapses
 - **Web exposure**: the repo lives inside the Apache docroot. Root `.htaccess` is `Require all denied` and `public/.htaccess` re-grants (`Require all granted`); `public/storage/uploads/.htaccess` disables PHP (re-included in `.gitignore`). Don't remove them; they depend on `AllowOverride` being enabled. Keep secrets, logs and SQL out of `public/`
-- **Authorization**: positions (all 6 routes), users and audit require `requireAdmin()`; employees and profile need only login. An admin cannot delete their own account (`UserUseCase::deleteUser`)
+- **Authorization**: declare `public`, `auth`, or `admin` on each route in `routes/web.php`; `admin` enforces login before the role check. Positions, users and audit require admin; employees, dashboard and profile require login. An admin cannot delete their own account (`UserUseCase::deleteUser`)
 - **DB connection errors** throw (logged by `public/index.php`, 500 page) — never `die()` with the PDO message
 - **Login animation** in `public/js/main.js` loops continuously (`complete: randomValues`); guard with `prefers-reduced-motion`, don't convert to single-pass
 - **Accessibility conventions apply repo-wide**: decorative icons get `aria-hidden="true"`, icon-only buttons/links get `aria-label` including the entity name (e.g. `aria-label="Editar a {name}"`), file inputs link helper text via `aria-describedby="{field}-help"`, `<th>` gets `scope="col"`, CDN `<script>`/`<link>` tags need `integrity`+`crossorigin`+`defer`, admin/CRUD forms use `needs-validation` + `novalidate` (submit handler lives once in `main.js`). See `CLAUDE.md` → _Frontend_ → _Accessibility conventions_. Don't set `style="visibility: hidden;"` inline on `#tabla_id` — `main.js` does it via JS right before DataTables init
 - **Views**: `variables` like `$nombreUsuario`, `$flash` come from `extract($data)` in `Core\View::render()` — those "undefined" IDE warnings are false positives
 - PDFs: dompdf only; embed CSS via `<style><?= file_get_contents('public/css/x.css'); ?></style>` (link tags unreliable)
-- Files upload to `public/storage/uploads/` with a random name (`bin2hex(random_bytes(16))` + validated extension); never reuse the client's filename (`x.php.jpg` runs as PHP under XAMPP's `AddType`). Never `deleteFileIfExists()` on `user-default.jpg` / `cv_default.pdf` (guarded in `EmployeeService`); `deleteFileIfExists` rejects `..` and requires the `realpath` inside the uploads dir
+- Files upload to `public/storage/uploads/` with a random name (`bin2hex(random_bytes(16))` + validated extension), maximum 10 MB per file; never reuse the client's filename (`x.php.jpg` runs as PHP under XAMPP's `AddType`). New files are cleaned if create/update fails, and replaced/deleted files are removed only after the DB operation succeeds. Never `deleteFileIfExists()` on `user-default.jpg` / `cv_default.pdf` (guarded in `EmployeeService`); `deleteFileIfExists` rejects `..` and requires the `realpath` inside the uploads dir
 
 ## Undocumented details worth knowing
 

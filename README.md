@@ -2,7 +2,7 @@
   <h1>Sistema de Gestión Empresarial PHP</h1>
   <p>Aplicación web construida con arquitectura por capas en PHP, enfocada en la mantenibilidad, escalabilidad y una experiencia de usuario moderna.</p>
 
-[![PHP Version](https://img.shields.io/badge/php-%5E8.0-blue.svg)](https://www.php.net/)
+[![PHP Version](https://img.shields.io/badge/php-%5E8.1-blue.svg)](https://www.php.net/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Architecture](https://img.shields.io/badge/architecture-Layered-orange.svg)](#arquitectura)
 [![Tests](https://github.com/jandrescodes/Aplicacion_Web_PHP/actions/workflows/tests.yml/badge.svg)](https://github.com/jandrescodes/Aplicacion_Web_PHP/actions/workflows/tests.yml)
@@ -74,7 +74,7 @@ La aplicación usa un framework PHP propio con Composer PSR-4 y separación estr
 │  Domain Layer                                                │
 │  app/Domain/Models/          ← POPOs (Employee, Position…)  │
 │  app/Domain/Contracts/       ← interfaces de repositorio    │
-│  app/Services/               ← lógica de negocio            │
+│  app/Services/               ← lógica de negocio + OperationResult
 └──────────────────────────┬──────────────────────────────────┘
                            │ PDO / archivos
 ┌──────────────────────────▼──────────────────────────────────┐
@@ -88,7 +88,7 @@ La aplicación usa un framework PHP propio con Composer PSR-4 y separación estr
 ```
 
 **Flujo de una petición POST:**
-`index.php` → `Router` → `Controller` → `XxxRequest::fromArray($_POST)` → `validate()` → `UseCase` → `Service` → `Repository` → DB → `OperationResult`
+`index.php` → `Router (guardas declarativas)` → `Controller` → `XxxRequest::fromArray($_POST)` → `validate()` → `UseCase (IDs explícitos)` → `Service` → `Repository` → DB
 
 **Flujo de auditoría (cross-cutting via eventos):**
 `UseCase` → `EventDispatcher::dispatch(EventoPOPO)` → `AuditListener::handle*()` → `AuditService` → `audit_log`
@@ -98,7 +98,7 @@ La aplicación usa un framework PHP propio con Composer PSR-4 y separación estr
 - Dashboard de inicio con métricas de conteo por módulo y distribución de empleados por puesto (Bootstrap progress bars, sin librerías de gráficas)
 - Arquitectura por capas clásica: HTTP → Application → Domain → Infrastructure
 - DI Container liviano con resolución por reflexión (`core/Container.php`)
-- Request DTOs tipados — `$_POST` nunca cruza la frontera HTTP
+- Request DTOs tipados — solo campos enviados; IDs de ruta/sesión y `$_FILES` se resuelven en el controller
 - Domain Models como POPOs con `fromRow()` / `toArray()`
 - Interfaces de repositorio para inversión de dependencias
 - Variables de entorno cargadas con `vlucas/phpdotenv` (validación de requeridas en bootstrap)
@@ -106,10 +106,11 @@ La aplicación usa un framework PHP propio con Composer PSR-4 y separación estr
 - Autenticación con `password_hash` / `password_verify` y sesiones PHP; migración automática de contraseñas en texto plano a bcrypt en el primer login
 - Login con tarjeta centrada verticalmente sin recortes, animación de fondo continua (con soporte de `prefers-reduced-motion`), paleta clara fija (sin tema oscuro) y accesibilidad (labels, `autocomplete`, iconos decorativos `aria-hidden`)
 - Accesibilidad aplicada en todas las vistas: skip link al contenido principal, `scope="col"` en tablas, `aria-label` en botones/links solo-ícono, formularios con validación nativa (`needs-validation`), SRI en todos los assets CDN, alt text descriptivo en imágenes
-- Autorización basada en rol (`is_admin` en DB) — `requireAdmin()` lee `$_SESSION['is_admin']`, no el nombre de usuario
+- Guardas declarativas en `routes/web.php`: rutas `auth` y `admin`; `is_admin` se normaliza a bool y nunca se infiere del nombre de usuario
 - Perfil de usuario: cambio de nombre de usuario, correo y contraseña con verificación de contraseña actual; actualiza `$_SESSION['usuario']` si cambia el nombre
 - "Recuérdame" con token rotante almacenado hasheado en DB y cookie `HttpOnly`/`SameSite=Lax`; el token se revoca al cambiar la contraseña (propia o por un admin) y al cerrar sesión
 - Límite de intentos de login: 5 fallos por usuario o 20 por IP en 15 minutos (`login_attempts`)
+- Subidas de foto/CV limitadas a 10 MB por archivo; los archivos nuevos se limpian si falla el alta/actualización y los archivos previos solo se borran tras eliminar la fila
 - Cabeceras de seguridad (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, CSP parcial y HSTS bajo HTTPS) y `.htaccess` que bloquea `.env`, `vendor/`, `database/` y logs, y desactiva PHP en `public/storage/uploads/`
 - Puestos, usuarios y auditoría son solo para administradores; un admin no puede eliminar su propia cuenta
 - Protección CSRF en formularios y peticiones AJAX (meta tag + header)
@@ -123,40 +124,43 @@ La aplicación usa un framework PHP propio con Composer PSR-4 y separación estr
 
 ## Testing
 
-Suite de tests unitarios con **PHPUnit 10.5** — sin base de datos, sin I/O real.
+Suite de tests unitarios con **PHPUnit 10.5** — sin base de datos; las pruebas de almacenamiento usan directorios temporales aislados.
 
 ```bash
 # Correr todos los tests
 composer test
 
-# Solo la suite Unit
+# La suite configurada contiene únicamente pruebas Unit
 composer test:unit
+
+# Análisis estático nivel 5 (con baseline)
+composer analyse
 ```
 
-| Capa            | Estrategia                     | Archivos                    |
-| --------------- | ------------------------------ | --------------------------- |
-| Domain Models   | Unit puro                      | `tests/Unit/Domain/Models/` |
-| Request DTOs    | Unit puro                      | `tests/Unit/Http/Requests/` |
-| OperationResult | Unit puro                      | `tests/Unit/UseCases/DTOs/` |
-| Services        | Unit con mocks de repositorios | `tests/Unit/Services/`      |
-| UseCases        | Unit con mock del Service      | `tests/Unit/UseCases/`      |
+| Capa            | Estrategia                                                      | Archivos                    |
+| --------------- | --------------------------------------------------------------- | --------------------------- |
+| Domain Models   | Unit puro                                                       | `tests/Unit/Domain/Models/` |
+| Request DTOs    | Unit puro                                                       | `tests/Unit/Http/Requests/` |
+| OperationResult | Unit puro                                                       | `tests/Unit/UseCases/DTOs/` |
+| Services        | Unit con mocks de repositorios y pruebas de almacenamiento real | `tests/Unit/Services/`      |
+| UseCases        | Unit con mock del Service                                       | `tests/Unit/UseCases/`      |
 
 El workflow de GitHub Actions corre la suite en PHP 8.2 y 8.3 en cada push y pull request a `master`.
 
 ## Dependencias
 
-| Paquete              | Versión | Uso                                        |
-| -------------------- | ------- | ------------------------------------------ |
-| `dompdf/dompdf`      | ^3.1    | Generación de PDF (carta de recomendación) |
-| `vlucas/phpdotenv`   | ^5.6    | Carga y validación de variables de entorno |
-| `monolog/monolog`    | ^3.10   | Logging estructurado con rotación de logs  |
-| `symfony/var-dumper` | ^7.4    | Debug (`dump()` / `dd()`) — solo dev       |
+| Paquete            | Versión | Uso                                        |
+| ------------------ | ------- | ------------------------------------------ |
+| `dompdf/dompdf`    | ^3.1    | Generación de PDF (carta de recomendación) |
+| `vlucas/phpdotenv` | ^5.6    | Carga y validación de variables de entorno |
+| `monolog/monolog`  | ^3.10   | Logging estructurado con rotación de logs  |
+| `phpstan/phpstan`  | ^2.4    | Análisis estático nivel 5 con baseline     |
 
 Todas las dependencias se instalan con `composer install`.
 
 ## Instalación
 
-**Requisitos:** PHP 8.0+, Apache/Nginx, MySQL/MariaDB, Composer.
+**Requisitos:** PHP 8.1+, Apache/Nginx, MySQL/MariaDB, Composer.
 
 ```bash
 # 1. Copiar y configurar el entorno
@@ -211,7 +215,7 @@ Los logs de la aplicación se escriben en `storage/logs/app.log` con rotación d
 - jQuery + DataTables 1.13 + Buttons 2.3 (exportación PDF/Excel/CSV/Print + visibilidad de columnas) — cargado **solo** en páginas con tabla de listado (flag `$needDataTables`, default `false` en `Core\View`); todos los scripts CDN con `integrity`+`crossorigin`+`defer`
 - SweetAlert2 (`defer`); confirmaciones de borrado con `didClose` que restaura el foco al botón disparador
 - Login: jQuery cargado al final del `<body>`; animación continua en `main.js` (`.square`, `.circle`, `.triangle`) tras `prefers-reduced-motion`; sin tema oscuro — ver `CLAUDE.md` → _Login frontend_
-- Accesibilidad: skip link, `scope="col"`, `aria-hidden`/`aria-label` descriptivo (incluye el nombre de la entidad) en íconos y botones, `aria-describedby` en inputs de archivo, SRI en CDN, validación nativa de formularios, áreas táctiles de 44px en acciones de tabla — ver `CLAUDE.md` → _Accessibility conventions_
+- Accesibilidad: skip link, `scope="col"`, `aria-hidden`/`aria-label` descriptivo (incluye el nombre de la entidad) en íconos y botones, `aria-describedby` en inputs de archivo, SRI/defer en assets, validación nativa de formularios, áreas táctiles de 44px en acciones de tabla — ver `CLAUDE.md` → _Accessibility conventions_
 - CSS del dashboard usa tokens de Bootstrap (`var(--bs-*)`), no colores hard-coded (excepto los tokens `--login-*`/`--shape-*` del login)
 
 ## Base de datos
@@ -219,9 +223,13 @@ Los logs de la aplicación se escriben en `storage/logs/app.log` con rotación d
 Tablas: `tbl-empleados`, `tbl-puestos`, `tbl-usuarios` (los guiones requieren comillas en SQL), `audit_log`, `login_attempts`.  
 `tbl-usuarios` incluye `remember_token` y `remember_token_expires` para "Recuérdame", e `is_admin TINYINT(1)` para control de acceso por rol.  
 `audit_log` es append-only (`id`, `user_id` NULL, `action` ENUM, `entity` ENUM, `entity_id` NULL, `created_at`); `user_id` sin FK para sobrevivir borrados de usuario.  
-La columna `Correo` tiene restricción `UNIQUE` — la unicidad se valida explícitamente en `UserService` antes del INSERT/UPDATE para dar mensajes de error claros.  
-`login_attempts` (`username`, `ip`, `attempted_at`) alimenta el límite de intentos de login; en una BD existente hay que crearla con el `CREATE TABLE` de `database/schema.sql`.  
-Archivos subidos en `public/storage/uploads/` con nombre aleatorio (se conserva solo la extensión validada); ahí `.htaccess` impide ejecutar PHP. Los assets por defecto (`user-default.jpg`, `cv_default.pdf`) están protegidos contra borrado accidental.
+`Nombreusuario` y `Correo` tienen restricciones `UNIQUE`; `UserService` valida antes del INSERT/UPDATE para devolver mensajes claros.
+
+`login_attempts` usa índices por usuario/fecha, IP/fecha y fecha para consultas y purge.
+
+En una BD existente, aplica los `ALTER TABLE` correspondientes tras actualizar `database/schema.sql` (incluida la restricción única de usuario).
+
+Archivos subidos en `public/storage/uploads/` tienen nombre aleatorio, extensión validada y tope de 10 MB por archivo; `.htaccess` impide ejecutar PHP. Los assets por defecto (`user-default.jpg`, `cv_default.pdf`) están protegidos contra borrado accidental.
 
 ## Cómo contribuir
 
