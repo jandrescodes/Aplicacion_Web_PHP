@@ -207,6 +207,17 @@ main.container {
     width: 150px;
 }
 
+#tabla_id[data-module="users"] th.col-width-index,
+#tabla_id[data-module="positions"] th.col-width-index,
+#tabla_id[data-module="audit"] th.col-width-index {
+    width: 80px;
+}
+
+#tabla_id[data-module="users"] th.table-actions-header,
+#tabla_id[data-module="positions"] th.table-actions-header {
+    width: 150px;
+}
+
 @media (max-width: 575.98px) {
     .table-actions .btn-group {
         flex-wrap: wrap;
