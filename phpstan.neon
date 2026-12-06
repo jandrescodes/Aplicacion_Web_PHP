@@ -1,0 +1,14 @@
+parameters:
+    level: 5
+    phpVersion: 80200
+    paths:
+        - app
+        - config
+        - core
+        - routes
+    bootstrapFiles:
+        - vendor/autoload.php
+    tmpDir: .phpstan
+
+includes:
+    - phpstan-baseline.neon

@@ -33,4 +33,5 @@ config/app.php
 
 # PHPUnit
 /.phpunit.cache
+/.phpstan
 /build/coverage
