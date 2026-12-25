@@ -1,4 +1,4 @@
--- Estructura de la base de datos para el Sistema de Gestión Empresarial
+-- Estructura de la base de datos para StaffFlow
 
 CREATE TABLE IF NOT EXISTS `tbl-puestos` (
   `ID` int(11) NOT NULL AUTO_INCREMENT,

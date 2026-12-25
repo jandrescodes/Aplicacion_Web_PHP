@@ -1,5 +1,5 @@
 /**
- * Sistema de Gestión Empresarial - Scripts Principales
+ * StaffFlow - Scripts Principales
  */
 
 function confirmRecordDeletion({ endpoint, id, entityLabel, title, trigger }) {
@@ -135,7 +135,7 @@ $(document).ready(function () {
         var module = $table.data('module');
         var moduleConfigs = {
             users: {
-                title: 'Reporte de Usuarios - Sistema de Gestión Hospitalaria',
+                title: 'Reporte de Usuarios - StaffFlow',
                 filename: 'reporte_usuarios_' + new Date().toISOString().slice(0, 10),
                 subtitle: 'Usuarios registrados en el sistema',
                 exportColumns: [0, 1, 2],
@@ -144,7 +144,7 @@ $(document).ready(function () {
                 sInfoFiltered: '(filtrado de un total de _MAX_ usuarios)'
             },
             employees: {
-                title: 'Reporte de Empleados - Sistema de Gestión Hospitalaria',
+                title: 'Reporte de Empleados - StaffFlow',
                 filename: 'reporte_empleados_' + new Date().toISOString().slice(0, 10),
                 subtitle: 'Empleados registrados en el sistema',
                 exportColumns: [0, 1, 4, 5],
@@ -153,7 +153,7 @@ $(document).ready(function () {
                 sInfoFiltered: '(filtrado de un total de _MAX_ empleados)'
             },
             positions: {
-                title: 'Reporte de Puestos - Sistema de Gestión Hospitalaria',
+                title: 'Reporte de Puestos - StaffFlow',
                 filename: 'reporte_puestos_' + new Date().toISOString().slice(0, 10),
                 subtitle: 'Puestos registrados en el sistema',
                 exportColumns: [0, 1],
@@ -162,7 +162,7 @@ $(document).ready(function () {
                 sInfoFiltered: '(filtrado de un total de _MAX_ puestos)'
             },
             audit: {
-                title: 'Reporte de Auditoría - Sistema de Gestión Hospitalaria',
+                title: 'Reporte de Auditoría - StaffFlow',
                 filename: 'reporte_auditoria_' + new Date().toISOString().slice(0, 10),
                 subtitle: 'Registro de acciones del sistema',
                 exportColumns: [0, 1, 2, 3, 4, 5],
@@ -173,7 +173,7 @@ $(document).ready(function () {
         };
 
         var cfg = moduleConfigs[module] || {
-            title: 'Reporte - Sistema de Gestión Hospitalaria',
+            title: 'Reporte - StaffFlow',
             filename: 'reporte_' + new Date().toISOString().slice(0, 10),
             subtitle: '',
             exportColumns: ':visible',
@@ -225,7 +225,7 @@ $(document).ready(function () {
                                 doc.footer = function (currentPage, pageCount) {
                                     return {
                                         columns: [
-                                            { text: 'Sistema de Gestión Hospitalaria', alignment: 'left', fontSize: 8 },
+                                            { text: 'StaffFlow', alignment: 'left', fontSize: 8 },
                                             { text: 'Página ' + currentPage + ' de ' + pageCount, alignment: 'center', fontSize: 8 },
                                             { text: 'Confidencial', alignment: 'right', fontSize: 8 }
                                         ],

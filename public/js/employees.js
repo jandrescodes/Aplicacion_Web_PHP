@@ -1,5 +1,5 @@
 /**
- * Sistema de Gestión Empresarial - Lógica de Empleados
+ * StaffFlow - Lógica de Empleados
  */
 
 /**

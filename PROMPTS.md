@@ -1,4 +1,4 @@
-# PROMPTS.md — Sistema de Gestión de Empleados
+# PROMPTS.md — StaffFlow
 
 > Plantillas de prompts para el proyecto. Úsalas como base — adapta los bloques
 > `[Tarea]` y `[Contexto]` a lo que necesites en cada sesión.
@@ -153,7 +153,7 @@ Actúa como desarrollador PHP Senior especializado en debugging
 de aplicaciones PHP custom con PDO y arquitectura por capas.
 
 [Contexto]
-Proyecto: Sistema de Gestión de Empleados — PHP 8.x, MySQL, PDO.
+Proyecto: StaffFlow — PHP 8.x, MySQL, PDO.
 URL: http://localhost/Aplicacion_Web_PHP/public/
 Logs Apache: /opt/lampp/logs/error_log
 Logs de la app: storage/logs/app.log (Monolog, rotación diaria)

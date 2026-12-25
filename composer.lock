@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "10a24933f3a6535c95551877f9a0156d",
+    "content-hash": "7d576b184e4c33eaa20c3ae1f4b84a35",
     "packages": [
         {
             "name": "dompdf/dompdf",

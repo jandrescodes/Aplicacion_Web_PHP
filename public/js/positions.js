@@ -1,5 +1,5 @@
 /**
- * Sistema de Gestión Empresarial - Lógica de Puestos/Cargos
+ * StaffFlow - Lógica de Puestos/Cargos
  */
 
 /**

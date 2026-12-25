@@ -12,7 +12,7 @@
     <!-- Membrete -->
     <div class="letterhead">
         <div class="lh-left">
-            <div class="lh-company">Gestión Empresarial S.A.</div>
+            <div class="lh-company">StaffFlow S.A.</div>
             <div class="lh-tagline">Departamento de Recursos Humanos</div>
             <span class="lh-accent"></span>
         </div>
@@ -93,7 +93,7 @@
             <div class="closing-text">Atentamente,</div>
             <div class="signature-name">Ing. Juan Pablo Pérez</div>
             <div class="signature-title">Gerente de Recursos Humanos</div>
-            <div class="signature-title">Gestión Empresarial S.A.</div>
+            <div class="signature-title">StaffFlow S.A.</div>
         </div>
 
     </div><!-- /body -->

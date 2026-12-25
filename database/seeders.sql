@@ -1,4 +1,4 @@
--- Datos iniciales para el Sistema de Gestión Empresarial
+-- Datos iniciales para StaffFlow
 
 -- Seeders para tbl-puestos
 INSERT INTO `tbl-puestos` (`ID`, `Nombredelpuesto`) VALUES(1, 'Programador Semi Sr.');

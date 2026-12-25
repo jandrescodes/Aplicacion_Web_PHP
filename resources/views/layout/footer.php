@@ -7,7 +7,7 @@
           &copy; <?= date('Y'); ?> <span class="fw-bold">Derechos Reservados UPDS</span>
           <span class="d-none d-md-inline">|</span>
           <br class="d-md-none">
-          Sistema de Gestión Empresarial
+          StaffFlow
         </p>
       </div>
     </div>

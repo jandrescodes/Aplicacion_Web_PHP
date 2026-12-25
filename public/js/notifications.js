@@ -1,5 +1,5 @@
 /**
- * Sistema de Gestión Empresarial - Notificaciones Toast
+ * StaffFlow - Notificaciones Toast
  */
 
 const showToast = (icon, message) => {

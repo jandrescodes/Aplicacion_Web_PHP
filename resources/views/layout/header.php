@@ -2,7 +2,7 @@
 <html lang="es">
 
 <head>
-  <title>Aplicación Web</title>
+  <title>StaffFlow</title>
   <!-- Required meta tags -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -36,7 +36,7 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm" aria-label="Navegación principal">
       <div class="container">
         <a class="navbar-brand fw-bold" href="<?= $public_base; ?>">
-          <i class="fas fa-laptop-code me-2" aria-hidden="true"></i>Sistema Web
+          <i class="fas fa-laptop-code me-2" aria-hidden="true"></i>StaffFlow
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>

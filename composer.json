@@ -1,6 +1,6 @@
 {
-    "name": "jandrescodes/aplicacion-web-php",
-    "description": "Sistema de Gestión Empresarial PHP",
+    "name": "jandrescodes/staffflow",
+    "description": "StaffFlow: sistema de gestión de empleados",
     "type": "project",
     "require": {
         "php": "^8.4",
