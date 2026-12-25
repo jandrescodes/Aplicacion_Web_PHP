@@ -7,7 +7,7 @@
   <title><?= htmlspecialchars((string)$errorCode, ENT_QUOTES, 'UTF-8'); ?> - <?= htmlspecialchars((string)$errorTitle, ENT_QUOTES, 'UTF-8'); ?></title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-iYQeCzEYFbKjA/T2uDLTpkwGzCiq6soy8tYaI1GyVh/UjpbCx/TYkiZhlZB6+fzT" crossorigin="anonymous">
   <link rel="stylesheet" href="<?= htmlspecialchars((string)$public_base, ENT_QUOTES, 'UTF-8'); ?>css/style.css">
-  <link rel="icon" type="image/x-icon" href="<?= htmlspecialchars((string)$public_base, ENT_QUOTES, 'UTF-8'); ?>img/deadpool.ico">
+  <link rel="icon" href="<?= htmlspecialchars((string)$public_base, ENT_QUOTES, 'UTF-8'); ?>img/brand/favicon.svg" type="image/svg+xml">
 </head>
 
 <body class="error-page-body">

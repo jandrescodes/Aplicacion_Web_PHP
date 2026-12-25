@@ -7,7 +7,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-iYQeCzEYFbKjA/T2uDLTpkwGzCiq6soy8tYaI1GyVh/UjpbCx/TYkiZhlZB6+fzT" crossorigin="anonymous">
   <link rel="stylesheet" type="text/css" href="<?= $public_base; ?>css/style.css">
-  <link rel="icon" type="image/x-icon" href="<?= $public_base; ?>img/deadpool.ico">
+  <link rel="icon" href="<?= $public_base; ?>img/brand/favicon.ico" sizes="48x48">
+  <link rel="icon" href="<?= $public_base; ?>img/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="<?= $public_base; ?>img/brand/apple-touch-icon.png">
+  <link rel="manifest" href="<?= $public_base; ?>img/brand/site.webmanifest">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
 </head>
 
@@ -16,6 +19,7 @@
     <div class="card" id="tarjeta">
       <div class="card-body">
         <div class="text-center mb-4">
+          <img src="<?= $public_base; ?>img/brand/symbol.svg" alt="StaffFlow" width="64" height="64" class="mb-2">
           <h1 class="fw-bold text-dark h2 mb-0">BIENVENIDO</h1>
           <p class="text-muted small">Ingrese sus credenciales</p>
         </div>
