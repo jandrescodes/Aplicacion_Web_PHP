@@ -109,6 +109,7 @@ Request DTOs contain submitted scalar fields only. Target record IDs and employe
 
 - `AuthService::authenticate()` auto-migrates plain-text passwords to bcrypt on the first successful login — do not add migration logic elsewhere
 - `UserService` always calls `password_hash()` on create and update
+- PHP 8.4 usa coste bcrypt 12 por defecto; `authenticate()` rehashea los hashes de coste 10 al iniciar sesión con contraseña (`password_needs_rehash()`)
 - The seeder (`database/seeders.sql`) stores bcrypt hashes; comments above the INSERT lines show the plain-text values for local dev reference
 
 **Login throttle:** `AuthUseCase::handleLogin()` calls `LoginThrottleService::attempt()` before verifying credentials: it records the attempt first, counts including it, and deletes the row again if the limit is exceeded; a success clears that username (`reset()`). Record-then-count is what keeps parallel requests from all passing the check before any of them leaves a row. Limits: 5 failures per typed username (trim + lowercase, 255 chars) and 20 per `$_SERVER['REMOTE_ADDR']` within 900 s, stored in `login_attempts` (`LoginAttemptRepository`, bound to `LoginAttemptRepositoryInterface` in `config/container.php`). Every attempt purges rows older than the window. `X-Forwarded-For` is deliberately not trusted. Trade-off: anyone can lock a known username for the window; behind a TLS-terminating proxy all clients share one IP bucket.
@@ -140,7 +141,7 @@ Request DTOs contain submitted scalar fields only. Target record IDs and employe
   - Controllers y `AuthUseCase` → **no se testean** (acoplamiento a `$_SESSION`, `Security`, HTTP).
 - **`AuthUseCase` excluido**: depende de `Security::startSession()`, `session_regenerate_id()` y `$_SESSION` directamente — no se puede aislar sin refactor.
 - **Namespace de tests**: `Tests\` mapeado a `tests/` en `autoload-dev` del `composer.json`.
-- **CI**: `.github/workflows/tests.yml` corre la suite en PHP 8.2 y 8.3 en cada push/PR a `master`; GitHub Actions are pinned to commit SHAs and Dependabot updates Composer/GitHub Actions weekly.
+- **CI**: `.github/workflows/tests.yml` corre la suite en PHP 8.4 en cada push/PR a `master`; GitHub Actions are pinned to commit SHAs and Dependabot updates Composer/GitHub Actions weekly.
 
 ## Frontend
 
