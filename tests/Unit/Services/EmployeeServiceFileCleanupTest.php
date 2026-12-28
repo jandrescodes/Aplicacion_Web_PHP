@@ -46,11 +46,11 @@ class EmployeeServiceFileCleanupTest extends TestCase
         file_put_contents($cv, 'default cv');
 
         $repository = $this->createMock(EmployeeRepositoryInterface::class);
-        $repository->method('findFilesById')->with(1)->willReturn([
+        $repository->expects($this->once())->method('findFilesById')->with(1)->willReturn([
             'Foto' => 'user-default.jpg',
             'CV' => 'cv_default.pdf',
         ]);
-        $repository->method('deleteById')->with(1)->willReturn(true);
+        $repository->expects($this->once())->method('deleteById')->with(1)->willReturn(true);
 
         $service = new EmployeeService($repository, new EmployeeFileStorage());
 

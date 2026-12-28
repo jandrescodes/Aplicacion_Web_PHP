@@ -122,7 +122,7 @@ class RouteGuardTest extends TestCase
         ] as $controllerClass) {
             $container->instance($controllerClass, new RouteControllerStub($trace));
         }
-        $container->instance(AuthMiddleware::class, $this->createMock(AuthMiddleware::class));
+        $container->instance(AuthMiddleware::class, $this->createStub(AuthMiddleware::class));
 
         return $container;
     }

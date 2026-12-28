@@ -7,17 +7,27 @@ use App\Domain\Models\User;
 use App\Services\UserService;
 use PDOException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class UserServiceTest extends TestCase
 {
-    private UserRepositoryInterface&MockObject $repo;
+    private UserRepositoryInterface&Stub $repo;
     private UserService $service;
 
     protected function setUp(): void
     {
-        $this->repo    = $this->createMock(UserRepositoryInterface::class);
+        $this->repo    = $this->createStub(UserRepositoryInterface::class);
         $this->service = new UserService($this->repo);
+    }
+
+    private function mockRepo(): UserRepositoryInterface&MockObject
+    {
+        $mock = $this->createMock(UserRepositoryInterface::class);
+        $this->repo = $mock;
+        $this->service = new UserService($this->repo);
+
+        return $mock;
     }
 
     private function makeUser(array $overrides = []): User
@@ -44,6 +54,7 @@ class UserServiceTest extends TestCase
 
     public function test_listUsers_delegates_to_repository(): void
     {
+        $this->mockRepo();
         $users = [$this->makeUser()];
         $this->repo->expects($this->once())->method('listAll')->willReturn($users);
 
@@ -54,6 +65,7 @@ class UserServiceTest extends TestCase
 
     public function test_getUser_returns_null_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $this->assertNull($this->service->getUser(0));
@@ -61,8 +73,9 @@ class UserServiceTest extends TestCase
 
     public function test_getUser_returns_user_from_repository(): void
     {
+        $this->mockRepo();
         $user = $this->makeUser();
-        $this->repo->method('findById')->with(2)->willReturn($user);
+        $this->repo->expects($this->once())->method('findById')->with(2)->willReturn($user);
 
         $this->assertSame($user, $this->service->getUser(2));
     }
@@ -71,6 +84,7 @@ class UserServiceTest extends TestCase
 
     public function test_create_returns_failure_when_usuario_is_empty(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['usuario' => '']));
@@ -80,6 +94,7 @@ class UserServiceTest extends TestCase
 
     public function test_create_returns_failure_when_password_is_empty(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['password' => '']));
@@ -89,6 +104,7 @@ class UserServiceTest extends TestCase
 
     public function test_create_returns_failure_when_password_shorter_than_8(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['password' => '1234567']));
@@ -98,6 +114,7 @@ class UserServiceTest extends TestCase
 
     public function test_create_returns_failure_when_correo_is_empty(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['correo' => '']));
@@ -107,6 +124,7 @@ class UserServiceTest extends TestCase
 
     public function test_create_returns_failure_when_correo_is_invalid(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createUser(array_merge($this->validCreateData(), ['correo' => 'no-es-email']));
@@ -118,7 +136,8 @@ class UserServiceTest extends TestCase
 
     public function test_create_returns_failure_when_email_already_exists(): void
     {
-        $this->repo->method('emailExists')->with('jdoe@example.com', null)->willReturn(true);
+        $this->mockRepo();
+        $this->repo->expects($this->once())->method('emailExists')->with('jdoe@example.com', null)->willReturn(true);
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createUser($this->validCreateData());
@@ -141,6 +160,7 @@ class UserServiceTest extends TestCase
 
     public function test_create_hashes_password_before_persisting(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->once())
             ->method('create')
             ->with($this->callback(function (array $data) {
@@ -184,6 +204,7 @@ class UserServiceTest extends TestCase
 
     public function test_update_returns_failure_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $result = $this->service->updateUser(0, $this->validUpdateData());
@@ -194,8 +215,9 @@ class UserServiceTest extends TestCase
 
     public function test_update_returns_failure_when_email_already_taken_by_another_user(): void
     {
+        $this->mockRepo();
         $this->repo->method('findById')->willReturn($this->makeUser());
-        $this->repo->method('emailExists')->with('jdoe@example.com', 2)->willReturn(true);
+        $this->repo->expects($this->once())->method('emailExists')->with('jdoe@example.com', 2)->willReturn(true);
         $this->repo->expects($this->never())->method('update');
 
         $result = $this->service->updateUser(2, $this->validUpdateData());
@@ -206,8 +228,9 @@ class UserServiceTest extends TestCase
 
     public function test_update_allows_keeping_same_email(): void
     {
+        $this->mockRepo();
         $this->repo->method('findById')->willReturn($this->makeUser());
-        $this->repo->method('emailExists')->with('jdoe@example.com', 2)->willReturn(false);
+        $this->repo->expects($this->once())->method('emailExists')->with('jdoe@example.com', 2)->willReturn(false);
         $this->repo->method('update')->willReturn(true);
 
         $result = $this->service->updateUser(2, $this->validUpdateData());
@@ -227,6 +250,7 @@ class UserServiceTest extends TestCase
 
     public function test_update_keeps_existing_password_when_empty_provided(): void
     {
+        $this->mockRepo();
         $existingHash = password_hash('original', PASSWORD_DEFAULT);
         $existing = $this->makeUser(['Password' => $existingHash]);
         $this->repo->method('findById')->willReturn($existing);
@@ -243,6 +267,7 @@ class UserServiceTest extends TestCase
 
     public function test_update_hashes_new_password_when_provided(): void
     {
+        $this->mockRepo();
         $existing = $this->makeUser();
         $this->repo->method('findById')->willReturn($existing);
 
@@ -282,6 +307,7 @@ class UserServiceTest extends TestCase
 
     public function test_delete_returns_false_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('deleteById');
 
         $this->assertFalse($this->service->deleteUser(0)->success);
@@ -289,6 +315,7 @@ class UserServiceTest extends TestCase
 
     public function test_delete_delegates_to_repository(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->once())->method('deleteById')->with(4)->willReturn(true);
 
         $this->assertTrue($this->service->deleteUser(4)->success);
@@ -298,6 +325,7 @@ class UserServiceTest extends TestCase
 
     public function test_verifyCurrentPassword_returns_false_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $this->assertFalse($this->service->verifyCurrentPassword(0, 'secret123'));
@@ -305,6 +333,7 @@ class UserServiceTest extends TestCase
 
     public function test_verifyCurrentPassword_returns_false_when_plain_password_empty(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $this->assertFalse($this->service->verifyCurrentPassword(1, ''));
@@ -350,6 +379,7 @@ class UserServiceTest extends TestCase
 
     public function test_updateProfile_returns_error_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $result = $this->service->updateProfile(0, $this->validProfileData());
@@ -395,8 +425,9 @@ class UserServiceTest extends TestCase
 
     public function test_updateProfile_returns_error_when_username_taken_by_other_user(): void
     {
+        $this->mockRepo();
         $this->repo->method('findById')->willReturn($this->makeUser());
-        $this->repo->method('usernameExistsExcluding')->with('jdoe', 2)->willReturn(true);
+        $this->repo->expects($this->once())->method('usernameExistsExcluding')->with('jdoe', 2)->willReturn(true);
         $this->repo->expects($this->never())->method('update');
 
         $result = $this->service->updateProfile(2, $this->validProfileData());
@@ -407,9 +438,10 @@ class UserServiceTest extends TestCase
 
     public function test_updateProfile_returns_error_when_email_taken_by_other_user(): void
     {
+        $this->mockRepo();
         $this->repo->method('findById')->willReturn($this->makeUser());
         $this->repo->method('usernameExistsExcluding')->willReturn(false);
-        $this->repo->method('emailExists')->with('jdoe@example.com', 2)->willReturn(true);
+        $this->repo->expects($this->once())->method('emailExists')->with('jdoe@example.com', 2)->willReturn(true);
         $this->repo->expects($this->never())->method('update');
 
         $result = $this->service->updateProfile(2, $this->validProfileData());
@@ -420,6 +452,7 @@ class UserServiceTest extends TestCase
 
     public function test_updateProfile_preserves_existing_password(): void
     {
+        $this->mockRepo();
         $existingHash = password_hash('original', PASSWORD_DEFAULT);
         $user = $this->makeUser(['Password' => $existingHash]);
         $this->repo->method('findById')->willReturn($user);
@@ -436,6 +469,7 @@ class UserServiceTest extends TestCase
 
     public function test_updateProfile_never_writes_is_admin_field(): void
     {
+        $this->mockRepo();
         $this->repo->method('findById')->willReturn($this->makeUser());
         $this->repo->method('usernameExistsExcluding')->willReturn(false);
         $this->repo->method('emailExists')->willReturn(false);
@@ -502,6 +536,7 @@ class UserServiceTest extends TestCase
 
     public function test_changePassword_returns_error_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('updatePasswordHash');
 
         $result = $this->service->changePassword(0, 'nueva12345');
@@ -511,6 +546,7 @@ class UserServiceTest extends TestCase
 
     public function test_changePassword_calls_updatePasswordHash_with_bcrypt(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->once())
             ->method('updatePasswordHash')
             ->with(2, $this->callback(fn($h) => password_verify('nueva12345', $h)))
@@ -541,6 +577,7 @@ class UserServiceTest extends TestCase
 
     public function test_changePassword_revokes_remember_token_after_update(): void
     {
+        $this->mockRepo();
         $this->repo->method('updatePasswordHash')->willReturn(true);
         $this->repo->expects($this->once())->method('clearRememberToken')->with(2);
 
@@ -549,6 +586,7 @@ class UserServiceTest extends TestCase
 
     public function test_changePassword_keeps_remember_token_when_update_fails(): void
     {
+        $this->mockRepo();
         $this->repo->method('updatePasswordHash')->willReturn(false);
         $this->repo->expects($this->never())->method('clearRememberToken');
 
@@ -557,6 +595,7 @@ class UserServiceTest extends TestCase
 
     public function test_update_revokes_remember_token_when_password_is_set(): void
     {
+        $this->mockRepo();
         $this->repo->method('findById')->willReturn($this->makeUser());
         $this->repo->method('update')->willReturn(true);
         $this->repo->expects($this->once())->method('clearRememberToken')->with(2);
@@ -566,6 +605,7 @@ class UserServiceTest extends TestCase
 
     public function test_update_keeps_remember_token_when_password_is_empty(): void
     {
+        $this->mockRepo();
         $this->repo->method('findById')->willReturn($this->makeUser());
         $this->repo->method('update')->willReturn(true);
         $this->repo->expects($this->never())->method('clearRememberToken');

@@ -13,19 +13,38 @@ use App\Services\PositionService;
 use App\UseCases\DTOs\OperationResult;
 use App\UseCases\PositionUseCase;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class PositionUseCaseTest extends TestCase
 {
-    private PositionService&MockObject $service;
-    private EventDispatcherInterface&MockObject $dispatcher;
+    private PositionService&Stub $service;
+    private EventDispatcherInterface&Stub $dispatcher;
     private PositionUseCase $useCase;
 
     protected function setUp(): void
     {
-        $this->service    = $this->createMock(PositionService::class);
-        $this->dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $this->service    = $this->createStub(PositionService::class);
+        $this->dispatcher = $this->createStub(EventDispatcherInterface::class);
         $this->useCase    = new PositionUseCase($this->service, $this->dispatcher);
+    }
+
+    private function mockService(): PositionService&MockObject
+    {
+        $mock = $this->createMock(PositionService::class);
+        $this->service = $mock;
+        $this->useCase = new PositionUseCase($this->service, $this->dispatcher);
+
+        return $mock;
+    }
+
+    private function mockDispatcher(): EventDispatcherInterface&MockObject
+    {
+        $mock = $this->createMock(EventDispatcherInterface::class);
+        $this->dispatcher = $mock;
+        $this->useCase = new PositionUseCase($this->service, $this->dispatcher);
+
+        return $mock;
     }
 
     private function makePosition(int $id = 1, string $nombre = 'Gerente'): Position
@@ -58,7 +77,8 @@ class PositionUseCaseTest extends TestCase
 
     public function test_getPosition_returns_array_when_found(): void
     {
-        $this->service->method('getPosition')->with(3)->willReturn($this->makePosition(3, 'Contador'));
+        $this->mockService();
+        $this->service->expects($this->once())->method('getPosition')->with(3)->willReturn($this->makePosition(3, 'Contador'));
 
         $result = $this->useCase->getPosition(3);
 
@@ -78,6 +98,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_createPosition_passes_nombre_to_service(): void
     {
+        $this->mockService();
         $req = StorePositionRequest::fromArray(['nombredelpuesto' => 'Director']);
 
         $this->service->expects($this->once())
@@ -107,6 +128,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_updatePosition_passes_id_and_nombre_to_service(): void
     {
+        $this->mockService();
         $req = UpdatePositionRequest::fromArray(['nombredelpuesto' => 'Supervisor']);
 
         $this->service->expects($this->once())
@@ -135,6 +157,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_deletePosition_delegates_to_service_and_returns_true(): void
     {
+        $this->mockService();
         $this->service->expects($this->once())->method('deletePosition')->with(5)->willReturn(OperationResult::ok(''));
 
         $this->assertTrue($this->useCase->deletePosition(5));
@@ -151,6 +174,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_createPosition_dispatches_PositionCreated_on_success(): void
     {
+        $this->mockDispatcher();
         $this->service->method('createPosition')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
@@ -163,6 +187,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_createPosition_does_not_dispatch_on_failure(): void
     {
+        $this->mockDispatcher();
         $this->service->method('createPosition')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
@@ -172,6 +197,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_updatePosition_dispatches_PositionUpdated_on_success(): void
     {
+        $this->mockDispatcher();
         $this->service->method('updatePosition')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
@@ -184,6 +210,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_updatePosition_does_not_dispatch_on_failure(): void
     {
+        $this->mockDispatcher();
         $this->service->method('updatePosition')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
@@ -193,6 +220,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_deletePosition_dispatches_PositionDeleted_on_success(): void
     {
+        $this->mockDispatcher();
         $this->service->method('deletePosition')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
             ->with($this->callback(
@@ -204,6 +232,7 @@ class PositionUseCaseTest extends TestCase
 
     public function test_deletePosition_does_not_dispatch_on_failure(): void
     {
+        $this->mockDispatcher();
         $this->service->method('deletePosition')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 

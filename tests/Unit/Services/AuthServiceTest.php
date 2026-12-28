@@ -6,19 +6,29 @@ use App\Domain\Contracts\UserRepositoryInterface;
 use App\Domain\Models\User;
 use App\Services\AuthService;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class AuthServiceTest extends TestCase
 {
-    private UserRepositoryInterface&MockObject $repo;
+    private UserRepositoryInterface&Stub $repo;
     private AuthService $service;
     private string $passwordHash;
 
     protected function setUp(): void
     {
-        $this->repo          = $this->createMock(UserRepositoryInterface::class);
+        $this->repo          = $this->createStub(UserRepositoryInterface::class);
         $this->service       = new AuthService($this->repo);
         $this->passwordHash  = password_hash('secret123', PASSWORD_DEFAULT);
+    }
+
+    private function mockRepo(): UserRepositoryInterface&MockObject
+    {
+        $mock = $this->createMock(UserRepositoryInterface::class);
+        $this->repo = $mock;
+        $this->service = new AuthService($this->repo);
+
+        return $mock;
     }
 
     private function makeUser(array $overrides = []): User
@@ -35,6 +45,7 @@ class AuthServiceTest extends TestCase
 
     public function test_authenticate_returns_null_when_username_is_empty(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findByUsername');
 
         $this->assertNull($this->service->authenticate('', 'secret'));
@@ -42,6 +53,7 @@ class AuthServiceTest extends TestCase
 
     public function test_authenticate_returns_null_when_password_is_empty(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findByUsername');
 
         $this->assertNull($this->service->authenticate('admin', ''));
@@ -81,6 +93,7 @@ class AuthServiceTest extends TestCase
 
     public function test_authenticate_rehashes_plain_text_password_on_success(): void
     {
+        $this->mockRepo();
         // Simulates a legacy plain-text password stored in DB
         $user = $this->makeUser(['Password' => 'plain_secret']);
         $this->repo->method('findByUsername')->willReturn($user);
@@ -96,6 +109,7 @@ class AuthServiceTest extends TestCase
 
     public function test_authenticate_trims_whitespace_from_credentials(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->once())
             ->method('findByUsername')
             ->with('admin')
@@ -136,6 +150,7 @@ class AuthServiceTest extends TestCase
 
     public function test_validateRememberToken_returns_null_when_token_is_expired(): void
     {
+        $this->mockRepo();
         $token = bin2hex(random_bytes(32));
         $user = User::fromRow([
             'ID' => '1', 'Nombreusuario' => 'admin', 'Password' => null, 'Correo' => null,
@@ -179,6 +194,7 @@ class AuthServiceTest extends TestCase
 
     public function test_revokeRememberToken_delegates_to_repository(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->once())->method('clearRememberToken')->with(7);
 
         $this->service->revokeRememberToken(7);

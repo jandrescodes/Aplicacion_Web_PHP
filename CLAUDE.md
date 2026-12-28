@@ -130,14 +130,15 @@ Request DTOs contain submitted scalar fields only. Target record IDs and employe
 
 ## Testing
 
-- **Framework**: `phpunit/phpunit` ^10.5 (devDependency vía Composer).
+- **Framework**: `phpunit/phpunit` ^13.5 (devDependency vía Composer; requiere PHP 8.4.1+). Metadatos solo con atributos (`#[DataProvider]`): las anotaciones `@...` en docblocks se ignoran. `with()` exige `expects()`.
 - **Correr tests**: `composer test` and `composer test:unit` (both run the configured Unit suite; there is no Integration suite).
 - **Static analysis**: `composer analyse` runs PHPStan level 5 with `phpstan-baseline.neon`; baseline new legacy findings only after fixing actionable issues.
 - **Estructura**: `tests/Unit/` con subdirectorios por capa — `Domain/Models/`, `Http/Requests/`, `Services/`, `UseCases/`, `UseCases/DTOs/`.
 - **Estrategia por capa**:
   - Domain Models y Request DTOs → unit puro, sin mocks.
-  - Services → unit con `$this->createMock(XxxRepositoryInterface::class)`; file-cleanup tests use `EmployeeFileStorage` against isolated temporary directories.
-  - UseCases → unit con mock del Service correspondiente.
+  - Dobles: `createStub()` por defecto en `setUp()`; si el test verifica llamadas (`expects()`), primero llama al helper `mockXxx()` de la clase, que crea el mock y reconstruye el objeto bajo prueba.
+  - Services → unit con stubs/mocks de `XxxRepositoryInterface`; file-cleanup tests use `EmployeeFileStorage` against isolated temporary directories.
+  - UseCases → unit con stub/mock del Service correspondiente.
   - Controllers y `AuthUseCase` → **no se testean** (acoplamiento a `$_SESSION`, `Security`, HTTP).
 - **`AuthUseCase` excluido**: depende de `Security::startSession()`, `session_regenerate_id()` y `$_SESSION` directamente — no se puede aislar sin refactor.
 - **Namespace de tests**: `Tests\` mapeado a `tests/` en `autoload-dev` del `composer.json`.

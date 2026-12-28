@@ -3,6 +3,7 @@
 namespace Tests\Unit\Http\Requests\Employees;
 
 use App\Http\Requests\Employees\StoreEmployeeRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class StoreEmployeeRequestTest extends TestCase
@@ -99,9 +100,7 @@ class StoreEmployeeRequestTest extends TestCase
         $this->assertArrayHasKey('fechadeingreso', $errors);
     }
 
-    /**
-     * @dataProvider invalidDateProvider
-     */
+    #[DataProvider('invalidDateProvider')]
     public function test_validate_flags_invalid_date_format(string $date): void
     {
         $errors = StoreEmployeeRequest::fromArray(array_merge($this->validData(), ['fechadeingreso' => $date]))->validate();

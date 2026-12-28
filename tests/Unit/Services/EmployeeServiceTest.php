@@ -8,19 +8,38 @@ use App\Infrastructure\EmployeeFileStorage;
 use App\Services\EmployeeService;
 use PDOException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class EmployeeServiceTest extends TestCase
 {
-    private EmployeeRepositoryInterface&MockObject $repo;
-    private EmployeeFileStorage&MockObject $storage;
+    private EmployeeRepositoryInterface&Stub $repo;
+    private EmployeeFileStorage&Stub $storage;
     private EmployeeService $service;
 
     protected function setUp(): void
     {
-        $this->repo    = $this->createMock(EmployeeRepositoryInterface::class);
-        $this->storage = $this->createMock(EmployeeFileStorage::class);
+        $this->repo    = $this->createStub(EmployeeRepositoryInterface::class);
+        $this->storage = $this->createStub(EmployeeFileStorage::class);
         $this->service = new EmployeeService($this->repo, $this->storage);
+    }
+
+    private function mockRepo(): EmployeeRepositoryInterface&MockObject
+    {
+        $mock = $this->createMock(EmployeeRepositoryInterface::class);
+        $this->repo = $mock;
+        $this->service = new EmployeeService($this->repo, $this->storage);
+
+        return $mock;
+    }
+
+    private function mockStorage(): EmployeeFileStorage&MockObject
+    {
+        $mock = $this->createMock(EmployeeFileStorage::class);
+        $this->storage = $mock;
+        $this->service = new EmployeeService($this->repo, $this->storage);
+
+        return $mock;
     }
 
     private function validData(): array
@@ -55,6 +74,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_listEmployees_delegates_to_repository(): void
     {
+        $this->mockRepo();
         $employees = [$this->makeEmployee()];
         $this->repo->expects($this->once())->method('listAllWithPosition')->willReturn($employees);
 
@@ -67,6 +87,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_getEmployee_returns_employee_from_repository(): void
     {
+        $this->mockRepo();
         $employee = $this->makeEmployee();
         $this->repo->expects($this->once())->method('findById')->with(1)->willReturn($employee);
 
@@ -84,6 +105,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_create_returns_failure_when_primer_nombre_missing(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createEmployee(
@@ -97,6 +119,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_create_returns_failure_when_primer_apellido_missing(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createEmployee(
@@ -110,6 +133,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_create_returns_failure_when_idpuesto_invalid(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createEmployee(
@@ -123,6 +147,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_create_returns_failure_when_date_invalid(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createEmployee(
@@ -138,6 +163,8 @@ class EmployeeServiceTest extends TestCase
 
     public function test_create_returns_failure_and_cleans_files_when_upload_error(): void
     {
+        $this->mockRepo();
+        $this->mockStorage();
         $this->storage->method('storeUploadedFile')
             ->willReturnCallback(function ($file, $dir, &$error, $exts) {
                 $error = 'El tipo de archivo no está permitido.';
@@ -155,6 +182,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_create_cleans_uploaded_photo_when_cv_upload_fails(): void
     {
+        $this->mockStorage();
         $call = 0;
         $this->storage->method('storeUploadedFile')
             ->willReturnCallback(function ($file, $dir, &$error, $exts) use (&$call) {
@@ -180,6 +208,7 @@ class EmployeeServiceTest extends TestCase
     // El CV sí llegó a disco aunque la foto fuera rechazada: hay que retirarlo.
     public function test_create_cleans_moved_cv_when_photo_upload_is_rejected(): void
     {
+        $this->mockStorage();
         $call = 0;
         $this->storage->method('storeUploadedFile')
             ->willReturnCallback(function ($file, $dir, &$error, $exts) use (&$call) {
@@ -204,6 +233,7 @@ class EmployeeServiceTest extends TestCase
     // Un fallo de BD tras subir ambos archivos no debe dejarlos huérfanos en disco.
     public function test_create_cleans_uploaded_files_when_repository_throws_pdo_exception(): void
     {
+        $this->mockStorage();
         $call = 0;
         $this->storage->method('storeUploadedFile')
             ->willReturnCallback(function () use (&$call) {
@@ -232,6 +262,7 @@ class EmployeeServiceTest extends TestCase
     // Mismo criterio de limpieza cuando el repositorio responde que no creó nada.
     public function test_create_cleans_uploaded_files_when_repository_returns_false(): void
     {
+        $this->mockStorage();
         $call = 0;
         $this->storage->method('storeUploadedFile')
             ->willReturnCallback(function () use (&$call) {
@@ -261,6 +292,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_create_uses_default_filenames_when_no_files_uploaded(): void
     {
+        $this->mockRepo();
         $this->storage->method('storeUploadedFile')->willReturn('');
 
         $this->repo->expects($this->once())
@@ -311,6 +343,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_create_trims_string_fields_before_persisting(): void
     {
+        $this->mockRepo();
         $this->storage->method('storeUploadedFile')->willReturn('');
 
         $this->repo->expects($this->once())
@@ -331,6 +364,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_update_returns_failure_when_id_invalid(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $result = $this->service->updateEmployee(0, $this->validData(), [], '/tmp');
@@ -350,6 +384,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_update_keeps_current_files_when_no_new_uploads(): void
     {
+        $this->mockRepo();
         $existing = $this->makeEmployee(['Foto' => 'old_foto.jpg', 'CV' => 'old_cv.pdf']);
         $this->repo->method('findById')->willReturn($existing);
         $this->storage->method('storeUploadedFile')->willReturn('');
@@ -419,6 +454,8 @@ class EmployeeServiceTest extends TestCase
 
     public function test_update_deletes_successful_upload_when_another_upload_fails(): void
     {
+        $this->mockRepo();
+        $this->mockStorage();
         $this->repo->method('findById')->willReturn($this->makeEmployee());
         $this->repo->expects($this->never())->method('update');
 
@@ -479,6 +516,7 @@ class EmployeeServiceTest extends TestCase
 
     public function test_delete_returns_false_when_id_invalid(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findFilesById');
 
         $result = $this->service->deleteEmployee(0, '/tmp');
@@ -488,7 +526,8 @@ class EmployeeServiceTest extends TestCase
 
     public function test_delete_removes_files_only_after_repository_deletes_row(): void
     {
-        $this->repo->method('findFilesById')->with(5)->willReturn(['Foto' => 'foto.jpg', 'CV' => 'cv.pdf']);
+        $this->mockRepo();
+        $this->repo->expects($this->once())->method('findFilesById')->with(5)->willReturn(['Foto' => 'foto.jpg', 'CV' => 'cv.pdf']);
 
         $deletedFiles = [];
         $this->repo->expects($this->once())
@@ -512,7 +551,9 @@ class EmployeeServiceTest extends TestCase
 
     public function test_delete_keeps_files_when_repository_delete_fails(): void
     {
-        $this->repo->method('findFilesById')->with(5)->willReturn(['Foto' => 'foto.jpg', 'CV' => 'cv.pdf']);
+        $this->mockRepo();
+        $this->mockStorage();
+        $this->repo->expects($this->once())->method('findFilesById')->with(5)->willReturn(['Foto' => 'foto.jpg', 'CV' => 'cv.pdf']);
         $this->repo->expects($this->once())->method('deleteById')->with(5)->willReturn(false);
         $this->storage->expects($this->never())->method('deleteFileIfExists');
 
@@ -521,6 +562,8 @@ class EmployeeServiceTest extends TestCase
 
     public function test_delete_still_calls_repository_when_files_not_found(): void
     {
+        $this->mockRepo();
+        $this->mockStorage();
         $this->repo->method('findFilesById')->willReturn(null);
         $this->repo->expects($this->once())->method('deleteById')->with(3)->willReturn(true);
         $this->storage->expects($this->never())->method('deleteFileIfExists');

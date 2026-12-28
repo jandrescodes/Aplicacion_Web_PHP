@@ -14,19 +14,38 @@ use App\Services\EmployeeService;
 use App\UseCases\EmployeeUseCase;
 use App\UseCases\DTOs\OperationResult;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class EmployeeUseCaseTest extends TestCase
 {
-    private EmployeeService&MockObject $service;
-    private EventDispatcherInterface&MockObject $dispatcher;
+    private EmployeeService&Stub $service;
+    private EventDispatcherInterface&Stub $dispatcher;
     private EmployeeUseCase $useCase;
 
     protected function setUp(): void
     {
-        $this->service    = $this->createMock(EmployeeService::class);
-        $this->dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $this->service    = $this->createStub(EmployeeService::class);
+        $this->dispatcher = $this->createStub(EventDispatcherInterface::class);
         $this->useCase    = new EmployeeUseCase($this->service, $this->dispatcher);
+    }
+
+    private function mockService(): EmployeeService&MockObject
+    {
+        $mock = $this->createMock(EmployeeService::class);
+        $this->service = $mock;
+        $this->useCase = new EmployeeUseCase($this->service, $this->dispatcher);
+
+        return $mock;
+    }
+
+    private function mockDispatcher(): EventDispatcherInterface&MockObject
+    {
+        $mock = $this->createMock(EventDispatcherInterface::class);
+        $this->dispatcher = $mock;
+        $this->useCase = new EmployeeUseCase($this->service, $this->dispatcher);
+
+        return $mock;
     }
 
     private function makeEmployee(array $overrides = []): Employee
@@ -82,7 +101,8 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_getEmployee_returns_array_when_found(): void
     {
-        $this->service->method('getEmployee')->with(1)->willReturn($this->makeEmployee());
+        $this->mockService();
+        $this->service->expects($this->once())->method('getEmployee')->with(1)->willReturn($this->makeEmployee());
 
         $result = $this->useCase->getEmployee(1);
 
@@ -101,6 +121,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_createEmployee_passes_request_fields_to_service(): void
     {
+        $this->mockService();
         $req = StoreEmployeeRequest::fromArray([
             'primernombre' => 'Juan', 'segundonombre' => '',
             'primerapellido' => 'Pérez', 'segundoapellido' => 'López',
@@ -160,6 +181,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_updateEmployee_includes_id_when_calling_service(): void
     {
+        $this->mockService();
         $req = UpdateEmployeeRequest::fromArray([
             'primernombre' => 'Juan', 'primerapellido' => 'Pérez',
             'segundoapellido' => 'López', 'fechadeingreso' => '2024-01-15',
@@ -167,7 +189,7 @@ class EmployeeUseCaseTest extends TestCase
 
         $this->service->expects($this->once())
             ->method('updateEmployee')
-            ->with(5, $this->isType('array'), ['foto' => [], 'CV' => []], '/tmp')
+            ->with(5, $this->isArray(), ['foto' => [], 'CV' => []], '/tmp')
             ->willReturn(OperationResult::ok('Empleado actualizado exitosamente.'));
 
         $result = $this->useCase->updateEmployee(5, $req, 3, [], [], '/tmp');
@@ -193,6 +215,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_deleteEmployee_delegates_to_service_and_returns_bool(): void
     {
+        $this->mockService();
         $this->service->expects($this->once())
             ->method('deleteEmployee')
             ->with(3, '/tmp')
@@ -212,6 +235,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_createEmployee_dispatches_EmployeeCreated_on_success(): void
     {
+        $this->mockDispatcher();
         $this->service->method('createEmployee')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())
             ->method('dispatch')
@@ -228,6 +252,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_createEmployee_does_not_dispatch_on_failure(): void
     {
+        $this->mockDispatcher();
         $this->service->method('createEmployee')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
@@ -240,6 +265,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_updateEmployee_dispatches_EmployeeUpdated_on_success(): void
     {
+        $this->mockDispatcher();
         $this->service->method('updateEmployee')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())
             ->method('dispatch')
@@ -256,6 +282,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_updateEmployee_does_not_dispatch_on_failure(): void
     {
+        $this->mockDispatcher();
         $this->service->method('updateEmployee')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
@@ -268,6 +295,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_deleteEmployee_dispatches_EmployeeDeleted_on_success(): void
     {
+        $this->mockDispatcher();
         $this->service->method('deleteEmployee')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())
             ->method('dispatch')
@@ -280,6 +308,7 @@ class EmployeeUseCaseTest extends TestCase
 
     public function test_deleteEmployee_does_not_dispatch_on_failure(): void
     {
+        $this->mockDispatcher();
         $this->service->method('deleteEmployee')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 

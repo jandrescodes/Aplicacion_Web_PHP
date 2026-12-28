@@ -7,17 +7,27 @@ use App\Domain\Models\Position;
 use App\Services\PositionService;
 use PDOException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class PositionServiceTest extends TestCase
 {
-    private PositionRepositoryInterface&MockObject $repo;
+    private PositionRepositoryInterface&Stub $repo;
     private PositionService $service;
 
     protected function setUp(): void
     {
-        $this->repo    = $this->createMock(PositionRepositoryInterface::class);
+        $this->repo    = $this->createStub(PositionRepositoryInterface::class);
         $this->service = new PositionService($this->repo);
+    }
+
+    private function mockRepo(): PositionRepositoryInterface&MockObject
+    {
+        $mock = $this->createMock(PositionRepositoryInterface::class);
+        $this->repo = $mock;
+        $this->service = new PositionService($this->repo);
+
+        return $mock;
     }
 
     private function makePosition(int $id = 1, string $nombre = 'Gerente'): Position
@@ -29,6 +39,7 @@ class PositionServiceTest extends TestCase
 
     public function test_listPositions_delegates_to_repository(): void
     {
+        $this->mockRepo();
         $positions = [$this->makePosition()];
         $this->repo->expects($this->once())->method('listAll')->willReturn($positions);
 
@@ -39,14 +50,16 @@ class PositionServiceTest extends TestCase
 
     public function test_getPosition_returns_position_from_repository(): void
     {
+        $this->mockRepo();
         $position = $this->makePosition(3);
-        $this->repo->method('findById')->with(3)->willReturn($position);
+        $this->repo->expects($this->once())->method('findById')->with(3)->willReturn($position);
 
         $this->assertSame($position, $this->service->getPosition(3));
     }
 
     public function test_getPosition_returns_null_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $this->assertNull($this->service->getPosition(0));
@@ -54,6 +67,7 @@ class PositionServiceTest extends TestCase
 
     public function test_getPosition_returns_null_when_id_is_negative(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $this->assertNull($this->service->getPosition(-1));
@@ -70,6 +84,7 @@ class PositionServiceTest extends TestCase
 
     public function test_create_returns_failure_when_name_is_empty(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createPosition(['nombredelpuesto' => '']);
@@ -80,6 +95,7 @@ class PositionServiceTest extends TestCase
 
     public function test_create_returns_failure_when_name_is_whitespace(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('create');
 
         $result = $this->service->createPosition(['nombredelpuesto' => '   ']);
@@ -131,6 +147,7 @@ class PositionServiceTest extends TestCase
 
     public function test_create_passes_trimmed_name_to_repository(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->once())
             ->method('create')
             ->with('Director')
@@ -143,6 +160,7 @@ class PositionServiceTest extends TestCase
 
     public function test_update_returns_failure_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('findById');
 
         $result = $this->service->updatePosition(0, ['nombredelpuesto' => 'X']);
@@ -208,6 +226,7 @@ class PositionServiceTest extends TestCase
 
     public function test_delete_returns_false_when_id_is_zero(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->never())->method('deleteById');
 
         $this->assertFalse($this->service->deletePosition(0)->success);
@@ -215,6 +234,7 @@ class PositionServiceTest extends TestCase
 
     public function test_delete_delegates_to_repository(): void
     {
+        $this->mockRepo();
         $this->repo->expects($this->once())->method('deleteById')->with(5)->willReturn(true);
 
         $this->assertTrue($this->service->deletePosition(5)->success);

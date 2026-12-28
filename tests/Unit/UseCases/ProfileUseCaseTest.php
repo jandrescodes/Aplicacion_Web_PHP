@@ -11,19 +11,29 @@ use App\Services\UserService;
 use App\UseCases\DTOs\OperationResult;
 use App\UseCases\ProfileUseCase;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class ProfileUseCaseTest extends TestCase
 {
-    private UserService&MockObject $userService;
-    private EventDispatcherInterface&MockObject $dispatcher;
+    private UserService&Stub $userService;
+    private EventDispatcherInterface&Stub $dispatcher;
     private ProfileUseCase $useCase;
 
     protected function setUp(): void
     {
-        $this->userService  = $this->createMock(UserService::class);
-        $this->dispatcher   = $this->createMock(EventDispatcherInterface::class);
+        $this->userService  = $this->createStub(UserService::class);
+        $this->dispatcher   = $this->createStub(EventDispatcherInterface::class);
         $this->useCase      = new ProfileUseCase($this->userService, $this->dispatcher);
+    }
+
+    private function mockDispatcher(): EventDispatcherInterface&MockObject
+    {
+        $mock = $this->createMock(EventDispatcherInterface::class);
+        $this->dispatcher = $mock;
+        $this->useCase = new ProfileUseCase($this->userService, $this->dispatcher);
+
+        return $mock;
     }
 
     private function makeUpdateReq(): UpdateProfileRequest
@@ -66,6 +76,7 @@ class ProfileUseCaseTest extends TestCase
 
     public function test_updateData_dispatches_ProfileUpdated_on_success(): void
     {
+        $this->mockDispatcher();
         $this->userService->method('updateProfile')->willReturn(
             OperationResult::ok('', ['usuarioCambiado' => false, 'nuevoUsuario' => ''])
         );
@@ -79,6 +90,7 @@ class ProfileUseCaseTest extends TestCase
 
     public function test_updateData_does_not_dispatch_on_failure(): void
     {
+        $this->mockDispatcher();
         $this->userService->method('updateProfile')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
 
@@ -89,6 +101,7 @@ class ProfileUseCaseTest extends TestCase
 
     public function test_changePassword_returns_failure_when_current_password_is_wrong(): void
     {
+        $this->mockDispatcher();
         $this->userService->method('verifyCurrentPassword')->willReturn(false);
         $this->dispatcher->expects($this->never())->method('dispatch');
 
@@ -110,6 +123,7 @@ class ProfileUseCaseTest extends TestCase
 
     public function test_changePassword_dispatches_PasswordChanged_on_success(): void
     {
+        $this->mockDispatcher();
         $this->userService->method('verifyCurrentPassword')->willReturn(true);
         $this->userService->method('changePassword')->willReturn(OperationResult::ok(''));
         $this->dispatcher->expects($this->once())->method('dispatch')
@@ -122,6 +136,7 @@ class ProfileUseCaseTest extends TestCase
 
     public function test_changePassword_does_not_dispatch_on_failure(): void
     {
+        $this->mockDispatcher();
         $this->userService->method('verifyCurrentPassword')->willReturn(true);
         $this->userService->method('changePassword')->willReturn(OperationResult::fail(''));
         $this->dispatcher->expects($this->never())->method('dispatch');
